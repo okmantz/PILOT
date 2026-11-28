@@ -1,0 +1,66 @@
+/* FORGE service worker — offline-first app shell. Cache name changes with every build. */
+const CACHE = 'forge-2d0eaf1125';
+const FILES = [
+ "./",
+ "css/app.css",
+ "css/modules.css",
+ "icons/icon-192.png",
+ "icons/icon-512.png",
+ "icons/icon.svg",
+ "index.html",
+ "js/app.js",
+ "js/core/ai.js",
+ "js/core/charts.js",
+ "js/core/dom.js",
+ "js/core/store.js",
+ "js/core/ui.js",
+ "js/core/util.js",
+ "js/core/zip.js",
+ "js/data/demo.js",
+ "js/data/kb.js",
+ "js/data/kit.js",
+ "js/data/niches.js",
+ "js/data/pagetpl.js",
+ "js/data/roadmap.js",
+ "js/engine/blocks.js",
+ "js/engine/crm.js",
+ "js/engine/metrics.js",
+ "js/engine/render.js",
+ "js/modules/ads.js",
+ "js/modules/analytics.js",
+ "js/modules/auth.js",
+ "js/modules/automations.js",
+ "js/modules/brand.js",
+ "js/modules/builder.js",
+ "js/modules/calendar.js",
+ "js/modules/coach.js",
+ "js/modules/contacts.js",
+ "js/modules/dashboard.js",
+ "js/modules/dialer.js",
+ "js/modules/forms.js",
+ "js/modules/funnels.js",
+ "js/modules/hostbridge.js",
+ "js/modules/learn.js",
+ "js/modules/messages.js",
+ "js/modules/offers.js",
+ "js/modules/onboarding.js",
+ "js/modules/outreach.js",
+ "js/modules/pipeline.js",
+ "js/modules/planner.js",
+ "js/modules/public.js",
+ "js/modules/publish.js",
+ "js/modules/research.js",
+ "js/modules/roadmap.js",
+ "js/modules/settings.js",
+ "js/modules/sites.js",
+ "js/modules/today.js",
+ "js/modules/vsl.js",
+ "manifest.webmanifest"
+];
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  const r = e.request; if (r.method !== 'GET') return; const u = new URL(r.url);
+  if (u.origin !== location.origin) return; /* never intercept Google Fonts, APIs, GitHub, etc. */
+  e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
+});

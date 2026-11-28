@@ -1,0 +1,48 @@
+/* module-specific styles */
+.pl{white-space:pre-line}
+.search{position:relative;display:flex;align-items:center}.search>.ic{position:absolute;left:12px;color:var(--mut2);pointer-events:none}.search .inp{padding-left:36px}
+.prose-app{line-height:1.65}.prose-app p{margin:0 0 10px}.prose-app ul,.prose-app ol{padding-left:20px}.prose-app b{color:var(--txt)}
+.ob-h{font-size:clamp(26px,4vw,36px);letter-spacing:-.02em;margin:0 0 8px}
+.pal-s{cursor:pointer;padding:0}
+.ok-t{color:var(--ok)}
+.fcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.mmenu{display:none}
+@media(max-width:900px){.mmenu{display:inline-grid!important}}
+
+/* auth */
+.auth{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--bg)}
+.auth-l{padding:56px;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(900px 500px at 10% 0%,rgba(124,92,255,.28),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(34,211,238,.18),transparent 60%),var(--bg2);border-right:1px solid var(--line)}
+.auth-l h1{font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-.03em;margin:0 0 14px}
+.auth-l li{margin:8px 0;color:var(--mut)}
+.auth-r{display:grid;place-items:center;padding:28px}
+@media(max-width:860px){.auth{grid-template-columns:1fr}.auth-l{display:none}}
+
+/* ad previews */
+.adp{background:var(--card);border:1px solid var(--line);border-radius:12px;width:100%;max-width:400px;overflow:hidden;font-size:13px;color:var(--txt)}
+.adp.g{padding:14px;background:#202124;color:#e8eaed;border-color:#3c4043}
+.adp-h{display:flex;align-items:center;gap:10px;padding:10px 12px}.adp-h b{display:block;font-size:13px}.adp-h small{color:var(--mut);font-size:11px}
+.adp-t{padding:0 12px 10px;line-height:1.45}
+.adp-i{background:var(--bg3);aspect-ratio:1/1;display:grid;place-items:center;overflow:hidden}.adp-i img{width:100%;height:100%;object-fit:cover;display:block}
+.adp-ph{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--mut2)}
+.adp-f{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;background:var(--card2);border-top:1px solid var(--line)}.adp-f small{display:block;color:var(--mut);font-size:11px}
+.adp-b{background:var(--bg3);border:1px solid var(--line2);border-radius:6px;padding:7px 12px;font-weight:650;font-size:12px;white-space:nowrap;display:inline-block}
+.adp-r{display:flex;justify-content:space-around;padding:9px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+.adp-story{width:240px;aspect-ratio:9/16;border-radius:22px;overflow:hidden;position:relative;background:#111;color:#fff;border:1px solid var(--line)}
+.adp-sbg{position:absolute;inset:0;background:linear-gradient(160deg,#333,#111)}.adp-sbg img{width:100%;height:100%;object-fit:cover}
+.adp-sh{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:8px;text-shadow:0 1px 6px #000}.adp-sh small{opacity:.8;margin-left:auto}
+.adp-sf{position:absolute;left:0;right:0;bottom:0;padding:48px 16px 18px;background:linear-gradient(transparent,rgba(0,0,0,.85));display:flex;flex-direction:column;gap:8px;align-items:flex-start}.adp-sf .adp-b{background:#fff;color:#000}
+.step-n{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:12px;flex:none}
+
+/* calendar */
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-h{text-align:center;color:var(--mut2);font-size:12px;font-weight:650;padding:4px}
+.cal-c{aspect-ratio:1;border-radius:12px;border:1px solid transparent;background:var(--bg2);color:var(--txt);position:relative;font-weight:600;cursor:pointer;font-size:14px}.cal-c.off{background:none;cursor:default}
+.cal-c:hover:not(.off){border-color:var(--line2)}.cal-c.today{border-color:var(--brand2)}.cal-c.sel{background:var(--brand);color:#fff}
+.cal-dot{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);min-width:6px;height:6px;border-radius:6px;background:var(--brand2);font-size:9px;font-style:normal;line-height:6px}
+.cal-c.sel .cal-dot{background:#fff}
+
+/* dialer & misc */
+.avatar.xl{width:64px;height:64px;font-size:22px}.avatar.lg{width:48px;height:48px;font-size:16px}
+.btn.block{width:100%;justify-content:center}.btn.lg{padding:14px 18px}
+.tc{text-align:center}.mt24{margin-top:24px}
+@media(max-width:900px){.hm{display:none}}

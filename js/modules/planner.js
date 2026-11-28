@@ -1,0 +1,26 @@
+import { $, $$, on, ic } from '../core/dom.js';
+import { db, mutate } from '../core/store.js';
+import { pageHead, esc, toast, help, fld, inp } from '../core/ui.js';
+import { fmt, num } from '../core/util.js';
+import { bars } from '../core/charts.js';
+
+const DEF = { goal: 10000, price: 997, close: 25, show: 65, book: 15, lpcr: 25, ctr: 1.2, cpm: 20, mix: 100, cost: 0, months: 3 };
+export const plan = p => {
+  const sales = Math.ceil(p.goal / (p.price || 1)), showed = Math.ceil(sales / (p.close / 100 || .01)), booked = Math.ceil(showed / (p.show / 100 || .01)), leads = Math.ceil(booked / (p.book / 100 || .01)), clicks = Math.ceil(leads / (p.lpcr / 100 || .01)), impr = Math.ceil(clicks / (p.ctr / 100 || .01)), spend = impr / 1000 * p.cpm, cpl = leads ? spend / leads : 0, cpa = sales ? spend / sales : 0, profit = p.goal - spend - p.cost;
+  return { sales, showed, booked, leads, clicks, impr, spend, cpl, cpa, profit, roas: spend ? p.goal / spend : 0, perDay: Math.ceil(leads / 30) };
+};
+export default function planner(root) {
+  const s0 = db(), P = { ...DEF, ...(s0.planner || {}) }; if (!s0.planner) { P.goal = s0.profile.goal || DEF.goal; P.price = s0.offers[0]?.price || s0.profile.price || DEF.price; }
+  const F = [['goal', 'Monthly revenue goal ($)', 'Money you want to bring in each month'], ['price', 'Price per sale ($)', 'Average first-purchase value'], ['close', 'Close rate (% of calls that buy)', 'New sellers: 15–25%. Experienced: 25–40%'], ['show', 'Show rate (% who show up)', 'Typical 55–75%. Reminders help.'], ['book', 'Lead → booked call (%)', 'Application funnels: 10–25%. Opt-in only: 3–8%'], ['lpcr', 'Landing page conversion (%)', 'Opt-in 20–40%, application 8–20%'], ['ctr', 'Ad click-through rate (%)', 'Cold traffic: 0.8–1.5%'], ['cpm', 'Cost per 1,000 views ($)', 'Meta: $10–35 depending on niche. Finance runs higher.'], ['cost', 'Other monthly costs ($)', 'Tools, team, software']];
+  const draw = () => {
+    const r = plan(P), steps = [['Impressions', r.impr], ['Clicks', r.clicks], ['Leads', r.leads], ['Calls booked', r.booked], ['Calls held', r.showed], ['Sales', r.sales]];
+    root.innerHTML = pageHead('Goal Planner', 'Work backwards from the money. See exactly how many leads, calls and ad dollars it takes to hit your number.', `<button class="btn pri" id="sv">${ic('check', 16)} Save plan</button>`) + `<div class="grid g2" style="align-items:start"><div class="card pad"><div class="frm" id="pf">${F.map(([k, l, h]) => fld(l, inp(k, P[k], 'type="number" step="any" min="0"'), h)).join('')}</div></div><div class="col" style="position:sticky;top:76px"><div class="card pad"><h3 class="mb16">What it takes — every month</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px">${[['Sales needed', r.sales], ['Calls held', r.showed], ['Calls booked', r.booked], ['Leads', r.leads], ['Leads per day', r.perDay], ['Ad budget', fmt.money(r.spend)]].map(([l, v]) => `<div><div class="xs mut">${l}</div><b style="font-size:22px">${typeof v === 'number' ? fmt.num(v) : v}</b></div>`).join('')}</div><div class="hr"></div><div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px"><div><div class="xs mut">Cost per lead</div><b>${fmt.money(r.cpl, 2)}</b></div><div><div class="xs mut">Cost per sale</div><b>${fmt.money(r.cpa)}</b></div><div><div class="xs mut">ROAS</div><b style="color:${r.roas >= 1 ? 'var(--ok)' : 'var(--bad)'}">${r.roas.toFixed(1)}x</b></div></div>
+      ${r.spend > P.goal ? help('Your ad cost exceeds your revenue goal at these rates. Improve conversion (page, close rate), raise price, or find cheaper traffic first.', 'warn') : help(`Projected profit after ads & costs: <b>${fmt.money(r.profit)}</b>/month.`, r.profit > 0 ? 'ok' : 'warn')}</div>
+      <div class="card pad"><h4 class="mb8">Volume by stage</h4>${bars(steps.slice(1).map(([l, v], i) => ({ label: l, value: v })).map(x => ({ ...x, value: x.value })), { h: 190 })}</div>
+      <div class="card pad"><h4 class="mb8">Your levers (biggest first)</h4>${levers(r)}</div></div></div>`;
+  };
+  const levers = r => { const t = { ...P }, g = (k, f) => { const x = { ...P, [k]: P[k] * f }; return plan(x).spend; }; const base = r.spend, L = [['Raise close rate 20%', g('close', 1.2)], ['Raise landing-page conversion 20%', g('lpcr', 1.2)], ['Lift show rate 20%', g('show', 1.2)], ['Improve CTR 20%', g('ctr', 1.2)], ['Raise price 20%', plan({ ...P, price: P.price * 1.2 }).spend]].map(([l, v]) => [l, base - v]).sort((a, b) => b[1] - a[1]); return L.map(([l, v]) => `<div class="row jb sm" style="padding:5px 0"><span>${l}</span><b style="color:var(--ok)">saves ${fmt.money(Math.max(0, v))}/mo</b></div>`).join('') + '<p class="xs mut mt8">Fix the biggest lever first — small gains compound down the funnel.</p>'; };
+  draw();
+  on(root, 'input', '#pf [name]', (e, t) => { P[t.name] = num(t.value); const x = $('#pf [name]:focus'); const pos = x?.selectionStart; const keep = t.name; const scroll = scrollY; draw(); const el = $(`#pf [name=${keep}]`); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch { } } scrollTo(0, scroll); });
+  on(root, 'click', '#sv', () => { mutate(s => { s.planner = { ...P }; s.profile.goal = P.goal; s.profile.price = P.price; }); toast('Plan saved'); });
+}
