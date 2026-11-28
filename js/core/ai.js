@@ -1,11 +1,32 @@
 import { db } from './store.js';
 
-export const aiReady = () => !!db().settings.ai.key;
+/* Optional "bring your own model" AI. Calls go straight from the browser to the provider you configure
+   (Anthropic, an OpenAI-compatible API, or Ollama running on your own computer). Nothing passes through any PILOT server. */
+export const PROVIDERS = [['anthropic', 'Anthropic (Claude)'], ['openai', 'OpenAI-compatible'], ['ollama', 'Ollama (local, free)']];
+export const ollamaCfg = () => { const o = db().settings.ai.ollama || {}; return { base: (o.base || 'http://localhost:11434').replace(/\/+$/, ''), model: o.model || '' }; };
+export const aiReady = () => { const c = db().settings.ai; return c.provider === 'ollama' ? !!ollamaCfg().model : !!c.key; };
+export const aiLabel = () => { const c = db().settings.ai; return c.provider === 'ollama' ? 'Ollama · ' + (ollamaCfg().model || 'no model chosen') : c.provider === 'openai' ? 'OpenAI-compatible' : 'Claude'; };
 
-/* Optional "bring your own key" AI. Calls go straight from the browser to the provider you configure; nothing passes through any FORGE server. */
+/* List the models installed in a local Ollama server (used by Settings → "Detect models"). */
+export async function ollamaModels(base) {
+  const b = (base || ollamaCfg().base).replace(/\/+$/, '');
+  let r; try { r = await fetch(b + '/api/tags'); } catch { throw new Error('Could not reach Ollama at ' + b + '. Is it running? If it is, allow this site with OLLAMA_ORIGINS (see the setup steps in Settings).'); }
+  if (!r.ok) throw new Error('Ollama answered with an error (' + r.status + ').');
+  const j = await r.json(); return (j.models || []).map(m => m.name).sort();
+}
+
 export async function ai(messages, { system = '', max = 900 } = {}) {
-  const c = db().settings.ai; if (!c.key) throw new Error('Add an AI key in Settings → Integrations to enable AI.');
+  const c = db().settings.ai;
   if (typeof messages === 'string') messages = [{ role: 'user', content: messages }];
+  if (c.provider === 'ollama') {
+    const o = ollamaCfg(); if (!o.model) throw new Error('Choose an Ollama model in Settings → Integrations.');
+    let r; try {
+      r = await fetch(o.base + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: o.model, stream: false, options: { num_predict: max }, messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages] }) });
+    } catch { throw new Error('Could not reach Ollama at ' + o.base + '. Start it, and allow this site with OLLAMA_ORIGINS.'); }
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Ollama request failed (' + r.status + ')');
+    return String(j.message?.content || '').trim();
+  }
+  if (!c.key) throw new Error('Add an AI key (or choose Ollama) in Settings → Integrations to enable AI.');
   if (c.provider === 'anthropic') {
     const r = await fetch((c.base || 'https://api.anthropic.com') + '/v1/messages', {
       method: 'POST',
@@ -21,6 +42,13 @@ export async function ai(messages, { system = '', max = 900 } = {}) {
   });
   const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'AI request failed (' + r.status + ')');
   return (j.choices?.[0]?.message?.content || '').trim();
+}
+
+/* Ask for JSON and parse it forgivingly (models love to wrap it in prose or code fences). */
+export async function aiJSON(prompt, opts = {}) {
+  const t = await ai(prompt, { max: 1800, ...opts }), m = t.match(/[\[{][\s\S]*[\]}]/);
+  if (!m) throw new Error('The AI did not return structured data. Try again.');
+  try { return JSON.parse(m[0]); } catch { throw new Error('The AI returned malformed data. Try again.'); }
 }
 
 export function bizContext() {

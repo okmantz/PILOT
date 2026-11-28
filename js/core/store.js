@@ -41,12 +41,14 @@ export const defaultState = () => ({
   emailCampaigns: [], emailTemplates: [], smsCampaigns: [], sequences: [], enrollments: [], callLists: [], calls: [], appointments: [], automations: [], events: [], outbox: [],
   roadmap: { done: {} }, planner: null, coach: { msgs: [] },
   settings: {
-    ai: { provider: 'anthropic', key: '', model: 'claude-sonnet-5-5', base: '' },
+    ai: { provider: 'anthropic', key: '', model: 'claude-sonnet-5-5', base: '', ollama: { base: 'http://localhost:11434', model: '' } },
     github: { token: '', owner: '', repo: '', branch: 'main', dir: 'sites' },
     emailjs: { service: '', template: '', key: '' }, webhook: '', leadEndpoint: '', leadKey: '', bookingUrl: '', disclaimer: '',
     pixels: { meta: '', ga4: '', tiktok: '' }, metaToken: '', seenLeads: [],
+    comms: { mailApp: 'gmail', smsApp: 'device', callApp: 'device', myPhone: '', country: '1', bridgeUrl: '', fromName: '', signature: '' },
+    social: {},
   },
-  ui: { theme: 'dark', tourSeen: false },
+  ui: { theme: 'dark', tourSeen: false, navClosed: {} },
 });
 function ensure(s) {
   const d = defaultState();
@@ -54,11 +56,17 @@ function ensure(s) {
   for (const k in d.settings) if (typeof d.settings[k] === 'object' && !Array.isArray(d.settings[k])) for (const j in d.settings[k]) if (s.settings[k][j] === undefined) s.settings[k][j] = d.settings[k][j];
   return s;
 }
-let state = null, acct = null; const subs = new Set();
+let state = null, acct = null, wsId = 'main'; const subs = new Set();
+/* Settings that belong to the person (not to one business) are shared by every command center. */
+const SHARED = ['ai', 'github', 'emailjs', 'comms', 'social', 'metaToken'];
+const stateKey = (aid, wid) => wid === 'main' ? 'state:' + aid : 'state:' + aid + ':' + wid;
+const wsRead = aid => { try { const l = JSON.parse(localStorage.getItem('forge.ws.' + aid) || 'null'); if (Array.isArray(l) && l.length) return l; } catch { } return [{ id: 'main', name: 'My business', created: Date.now() }]; };
+const wsWrite = (aid, l) => localStorage.setItem('forge.ws.' + aid, JSON.stringify(l));
+const pickShared = s => Object.fromEntries(SHARED.map(k => [k, s.settings[k]]));
 export const db = () => state;
 export const me = () => acct;
 export const subscribe = fn => (subs.add(fn), () => subs.delete(fn));
-const persist = debounce(() => { if (state && acct) kv.set('state:' + acct.id, state).catch(e => console.warn('save failed', e)); }, 350);
+const persist = debounce(() => { if (state && acct) { kv.set(stateKey(acct.id, wsId), state).catch(e => console.warn('save failed', e)); kv.set('shared:' + acct.id, pickShared(state)).catch(() => { }); } }, 350);
 export function save() { persist(); subs.forEach(f => { try { f(state); } catch (e) { console.error(e); } }); }
 export function mutate(fn) { const r = fn(state); save(); return r; }
 export const flush = () => persist.now();
@@ -74,9 +82,18 @@ async function hash(pw, salt) {
   const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 120000, hash: 'SHA-256' }, k, 256);
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
+async function loadWorkspace(a, wid, fresh) {
+  const s = fresh ? defaultState() : await kv.get(stateKey(a.id, wid));
+  state = ensure(s || defaultState()); wsId = wid; localStorage.setItem('forge.wsActive.' + a.id, wid);
+  const sh = await kv.get('shared:' + a.id);
+  if (sh) { SHARED.forEach(k => { if (sh[k] !== undefined) state.settings[k] = sh[k]; }); state = ensure(state); }
+  else kv.set('shared:' + a.id, pickShared(state)).catch(() => { });
+  document.documentElement.dataset.theme = state.ui.theme;
+}
 async function openAccount(a) {
-  acct = a; let s = await kv.get('state:' + a.id);
-  state = ensure(s || defaultState()); localStorage.setItem('forge.sess', a.id); document.documentElement.dataset.theme = state.ui.theme;
+  acct = a; const l = wsRead(a.id), want = localStorage.getItem('forge.wsActive.' + a.id);
+  await loadWorkspace(a, l.some(w => w.id === want) ? want : l[0].id);
+  localStorage.setItem('forge.sess', a.id);
 }
 export const auth = {
   count: () => accts().length,
@@ -94,7 +111,8 @@ export const auth = {
   },
   async resume() { const id = localStorage.getItem('forge.sess'); const a = accts().find(x => x.id === id); if (!a) return false; await openAccount(a); return true; },
   logout() { flush(); localStorage.removeItem('forge.sess'); acct = null; state = null; },
-  async remove(id) { setAccts(accts().filter(a => a.id !== id)); await kv.del('state:' + id); },
+  async remove(id) { setAccts(accts().filter(a => a.id !== id)); for (const w of wsRead(id)) await kv.del(stateKey(id, w.id)); await kv.del('shared:' + id); localStorage.removeItem('forge.ws.' + id); localStorage.removeItem('forge.wsActive.' + id); },
+  setAvatar(v) { const l = accts(), a = l.find(x => x.id === acct.id); if (a) { if (v) a.avatar = v; else delete a.avatar; setAccts(l); if (v) acct.avatar = v; else delete acct.avatar; subs.forEach(f => { try { f(state); } catch { } }); } },
   rename(name) { const l = accts(); const a = l.find(x => x.id === acct.id); if (a) { a.name = name; acct.name = name; setAccts(l); } },
   async changePassword(oldPw, newPw) {
     const l = accts(), a = l.find(x => x.id === acct.id);
@@ -103,13 +121,29 @@ export const auth = {
     a.salt = uid('s'); a.hash = await hash(newPw, a.salt); setAccts(l);
   },
 };
-export function exportData() { return JSON.stringify({ forge: 1, exported: Date.now(), account: { name: acct.name, email: acct.email }, state }, null, 1); }
+export function exportData() { return JSON.stringify({ forge: 1, pilot: 1, exported: Date.now(), account: { name: acct.name, email: acct.email }, workspace: workspaces().find(w => w.id === wsId)?.name || '', state }, null, 1); }
 export function importData(text) {
-  const j = JSON.parse(text); if (!j.state) throw new Error('Not a FORGE backup file.');
+  const j = JSON.parse(text); if (!j.state) throw new Error('Not a PILOT backup file.');
   state = ensure(j.state); save(); flush();
 }
 export function resetData() { state = ensure(defaultState()); save(); flush(); }
 export function replaceState(s) { state = ensure(s); save(); flush(); }
+
+/* ---------- command centers (separate workspaces per offer / business) ---------- */
+export const workspaces = () => acct ? wsRead(acct.id) : [];
+export const activeWorkspace = () => wsId;
+export async function switchWorkspace(id) { if (id === wsId || !wsRead(acct.id).some(w => w.id === id)) return; flush(); await loadWorkspace(acct, id); subs.forEach(f => { try { f(state); } catch { } }); }
+export async function createWorkspace(name) {
+  const l = wsRead(acct.id), id = uid('w'), theme = state?.ui.theme || 'dark'; flush();
+  l.push({ id, name: (name || '').trim() || 'New command center', created: Date.now() }); wsWrite(acct.id, l);
+  await loadWorkspace(acct, id, true); state.ui.theme = theme; save(); flush(); return id;
+}
+export function renameWorkspace(id, name) { const l = wsRead(acct.id), w = l.find(x => x.id === id); if (w && name.trim()) { w.name = name.trim(); wsWrite(acct.id, l); subs.forEach(f => { try { f(state); } catch { } }); } }
+export async function deleteWorkspace(id) {
+  let l = wsRead(acct.id); if (l.length < 2) throw new Error('You need at least one command center.');
+  l = l.filter(w => w.id !== id); wsWrite(acct.id, l); await kv.del(stateKey(acct.id, id));
+  if (id === wsId) { await loadWorkspace(acct, l[0].id); subs.forEach(f => { try { f(state); } catch { } }); }
+}
 
 /* ---------- shared helpers over state ---------- */
 export const log = (contactId, type, text) => { state.activities.unshift({ id: uid('a'), contactId, type, text, ts: Date.now() }); if (state.activities.length > 3000) state.activities.length = 3000; };

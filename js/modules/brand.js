@@ -11,7 +11,7 @@ const TONES = ['Confident', 'Friendly', 'Premium', 'Bold', 'Educational', 'Playf
 export default function view(root) {
   const draw = () => {
     const s = db(), p = s.profile, b = s.brand, on_ = isDark(b.color);
-    root.innerHTML = pageHead('Brand & Strategy', 'The foundation for every page, ad and email. Fill this in once — FORGE reuses it everywhere.') + `
+    root.innerHTML = pageHead('Brand & Strategy', 'The foundation for every page, ad and email. Fill this in once — PILOT reuses it everywhere.') + `
     <div class="grid g2"><div class="col">
     <div class="card pad"><h3 class="mb16">1 · Business strategy</h3><div class="frm" id="strat">
       ${fld('Business type', sel('niche', NICHE_LIST, p.niche))}

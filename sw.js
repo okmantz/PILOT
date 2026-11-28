@@ -1,15 +1,19 @@
-/* FORGE service worker — offline-first app shell. Cache name changes with every build. */
-const CACHE = 'forge-2d0eaf1125';
+/* PILOT service worker — offline-first app shell. Cache name changes with every build. */
+const CACHE = 'pilot-fc8bae7420';
 const FILES = [
  "./",
  "css/app.css",
  "css/modules.css",
+ "icons/apple-touch-icon.png",
  "icons/icon-192.png",
  "icons/icon-512.png",
+ "icons/icon-maskable-512.png",
  "icons/icon.svg",
+ "icons/logo-mark.svg",
  "index.html",
  "js/app.js",
  "js/core/ai.js",
+ "js/core/avatars.js",
  "js/core/charts.js",
  "js/core/dom.js",
  "js/core/store.js",
@@ -22,8 +26,11 @@ const FILES = [
  "js/data/niches.js",
  "js/data/pagetpl.js",
  "js/data/roadmap.js",
+ "js/data/socials.js",
  "js/engine/blocks.js",
+ "js/engine/comms.js",
  "js/engine/crm.js",
+ "js/engine/emailhtml.js",
  "js/engine/metrics.js",
  "js/engine/render.js",
  "js/modules/ads.js",

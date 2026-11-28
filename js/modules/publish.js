@@ -22,7 +22,7 @@ export async function pushFiles(files, base) {
   const g = db().settings.github; if (!g.token || !g.owner || !g.repo) throw new Error('Add your GitHub token, owner and repo in Settings → Integrations first.');
   for (const f of files) {
     const path = [g.dir, base, f.path].filter(Boolean).join('/').replace(/\/+/g, '/'), ex = await gh(path + '?ref=' + g.branch);
-    await gh(path, { method: 'PUT', body: JSON.stringify({ message: `FORGE: publish ${path}`, content: b64(f.html), branch: g.branch, ...(ex?.sha ? { sha: ex.sha } : {}) }) });
+    await gh(path, { method: 'PUT', body: JSON.stringify({ message: `PILOT: publish ${path}`, content: b64(f.html), branch: g.branch, ...(ex?.sha ? { sha: ex.sha } : {}) }) });
   }
   return `https://${g.owner}.github.io/${g.repo}/${[g.dir, base].filter(Boolean).join('/')}/`.replace(/([^:])\/+/g, '$1/');
 }
@@ -30,10 +30,10 @@ export function publishPage(page) {
   const g = db().settings.github;
   if (!g.token) return modal({ title: 'Connect GitHub to publish', body: `<p class="mut">One-time setup (2 minutes): create a repo for your published sites, enable <b>GitHub Pages</b> on it, then add a fine-grained token with <b>Contents: read & write</b> in <a href="#/settings/integrations" style="color:var(--brand2)">Settings → Integrations</a>.</p><p class="mut mt8">No GitHub? Use <b>Export HTML</b> and drop the file on Netlify, Cloudflare Pages or Vercel.</p>`, actions: [{ label: 'Export HTML instead', cls: 'ghost', onClick: () => exportPage(page) }, { label: 'Open settings', cls: 'pri', onClick: () => { location.hash = '#/settings/integrations'; } }] });
   const m = modal({ title: 'Publishing…', body: '<p class="mut">Committing your page to GitHub…</p>' });
-  pushFiles([{ path: 'index.html', html: pageHtml(page) }], page.slug).then(url => { mutate(s => { s.pages.find(p => p.id === page.id).published = { url, at: Date.now() }; }); m.setTitle('Published 🎉'); m.body.innerHTML = `<p>Your page is committed. GitHub Pages can take a minute to update.</p><p class="mt8"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--brand2);font-weight:650">${esc(url)}</a></p>`; }).catch(e => { m.setTitle('Publish failed'); m.body.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; });
+  pushFiles([{ path: 'index.html', html: pageHtml(page) }], page.slug).then(url => { mutate(s => { s.pages.find(p => p.id === page.id).published = { url, at: Date.now() }; }); m.setTitle('Published'); m.body.innerHTML = `<p>Your page is committed. GitHub Pages can take a minute to update.</p><p class="mt8"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--brand2);font-weight:650">${esc(url)}</a></p>`; }).catch(e => { m.setTitle('Publish failed'); m.body.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; });
 }
 export function publishFunnel(fn) {
   const g = db().settings.github; if (!g.token) return publishPage({ id: '', slug: '' });
   const files = funnelFiles(fn), m = modal({ title: 'Publishing funnel…', body: `<p class="mut">Committing ${files.length} pages…</p>` });
-  pushFiles(files, slug(fn.name)).then(url => { mutate(s => { files.forEach(f => { const p = s.pages.find(x => x.id === f.page.id); if (p) p.published = { url, at: Date.now() }; }); }); m.setTitle('Funnel published 🎉'); m.body.innerHTML = `<p>All ${files.length} pages were committed.</p><p class="mt8"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--brand2);font-weight:650">${esc(url)}</a></p>`; }).catch(e => { m.setTitle('Publish failed'); m.body.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; });
+  pushFiles(files, slug(fn.name)).then(url => { mutate(s => { files.forEach(f => { const p = s.pages.find(x => x.id === f.page.id); if (p) p.published = { url, at: Date.now() }; }); }); m.setTitle('Funnel published'); m.body.innerHTML = `<p>All ${files.length} pages were committed.</p><p class="mt8"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--brand2);font-weight:650">${esc(url)}</a></p>`; }).catch(e => { m.setTitle('Publish failed'); m.body.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; });
 }

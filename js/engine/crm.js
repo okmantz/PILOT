@@ -106,11 +106,11 @@ export function handleSubmission(d) {
 
 /* ---------- sending helpers ---------- */
 export const mailto = (to, subject, body) => `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject || '')}&body=${encodeURIComponent(body || '')}`;
-export const smsto = (phone, body) => `sms:${digits(phone) ? '+' + digits(phone).replace(/^\+/, '') : ''}?&body=${encodeURIComponent(body || '')}`;
+export const smsto = (phone, body) => `sms:${String(phone || '').replace(/[^\d+]/g, '')}?body=${encodeURIComponent(body || '')}`;
 export const tel = p => 'tel:' + String(p || '').replace(/[^\d+]/g, '');
-export async function sendEmailJS({ to, toName, subject, body }) {
+export async function sendEmailJS({ to, toName, subject, body, html = '' }) {
   const j = db().settings.emailjs; if (!j.service || !j.template || !j.key) throw new Error('Add your EmailJS keys in Settings → Integrations first.');
-  const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service_id: j.service, template_id: j.template, user_id: j.key, template_params: { to_email: to, to_name: toName, subject, message: body, from_name: db().brand.name || 'Team', reply_to: '' } }) });
+  const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service_id: j.service, template_id: j.template, user_id: j.key, template_params: { to_email: to, to_name: toName, subject, message: body, message_html: html || body.replace(/\n/g, '<br>'), from_name: db().settings.comms?.fromName || db().brand.name || 'Team', reply_to: '' } }) });
   if (!r.ok) throw new Error('EmailJS: ' + (await r.text()).slice(0, 120)); return true;
 }
 

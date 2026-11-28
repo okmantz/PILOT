@@ -40,7 +40,7 @@ export const ROADMAP = [
       { id: 'creatives', title: 'Create 3+ ad creatives with different angles', why: 'Creative is the #1 lever on ad performance. Test angles, not tweaks.', route: '/ads', cta: 'Open Ad Studio', est: '45 min', check: s => n(s.creatives, 3) },
       { id: 'utm', title: 'Tag every ad link with UTMs', why: 'So every lead tells you which ad and campaign it came from.', route: '/ads/utm', cta: 'UTM builder', est: '5 min', check: null },
       { id: 'campaign', title: 'Plan a campaign with a test budget', why: 'Decide budget, audience, objective and your kill/scale rules in advance.', route: '/ads/campaigns', cta: 'Plan campaign', est: '20 min', check: s => n(s.campaigns) },
-      { id: 'launchads', title: 'Launch ads and log your first day of stats', why: 'Logging spend, clicks and leads lets FORGE diagnose problems for you.', route: '/ads/campaigns', cta: 'Log stats', est: '15 min', check: hasStats },
+      { id: 'launchads', title: 'Launch ads and log your first day of stats', why: 'Logging spend, clicks and leads lets PILOT diagnose problems for you.', route: '/ads/campaigns', cta: 'Log stats', est: '15 min', check: hasStats },
       { id: 'outreach', title: 'Start outbound: import 50 prospects', why: 'Outreach brings customers while ads are learning — no waiting.', route: '/outreach', cta: 'Start outreach', est: '45 min', check: s => n(s.contacts, 50) },
     ],
   },
@@ -50,7 +50,7 @@ export const ROADMAP = [
       { id: 'speed', title: 'Turn on speed-to-lead automation', why: 'Contacting a lead in 5 minutes makes you far more likely to reach them.', route: '/automations', cta: 'Open Automations', est: '5 min', check: s => s.automations.some(a => a.on) },
       { id: 'dials', title: 'Make your first 20 dials', why: 'Phone conversations close. The Dialer keeps you fast and organised.', route: '/dialer', cta: 'Start dialing', est: '60 min', check: s => n(s.calls, 20) },
       { id: 'appt', title: 'Book your first appointment', why: 'The call is where the sale happens.', route: '/calendar', cta: 'Open Calendar', est: 'ongoing', check: s => n(s.appointments) },
-      { id: 'firstsale', title: 'Close your first customer 🎉', why: 'Proof of concept. Everything after this is scaling.', route: '/pipeline', cta: 'Open Pipeline', est: 'ongoing', check: s => s.deals.some(d => d.stage === 'won') },
+      { id: 'firstsale', title: 'Close your first customer', why: 'Proof of concept. Everything after this is scaling.', route: '/pipeline', cta: 'Open Pipeline', est: 'ongoing', check: s => s.deals.some(d => d.stage === 'won') },
     ],
   },
   {

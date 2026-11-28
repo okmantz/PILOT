@@ -1,0 +1,54 @@
+PILOT — PROPRIETARY SOFTWARE LICENSE
+Copyright (c) 2026 okmantz. All rights reserved.
+
+NOTICE: This repository and everything in it — source code, markup, styles, scripts,
+templates, copy, graphics, logos, icons, the PILOT name and mark, data files, and
+documentation (together, the "Software") — is the exclusive property of okmantz
+(the "Owner").
+
+1. NO LICENSE GRANTED. No license or permission of any kind is granted to any person
+   or entity except by prior, signed, written agreement with the Owner. Making this
+   repository publicly viewable (for example on GitHub, or to host a site through GitHub
+   Pages) does not grant any right to use, copy, or build on the Software. GitHub's Terms
+   of Service permit others only to view and fork public repositories through GitHub's own
+   features; they grant no further rights.
+
+2. EXCLUSIVE RIGHTS. The Owner alone holds the exclusive right to use, run, host, copy,
+   reproduce, modify, adapt, translate, merge, publish, distribute, sublicense, sell,
+   lease, lend, display, and create derivative works of the Software, in whole or in part,
+   in any form or medium.
+
+3. PROHIBITED WITHOUT WRITTEN PERMISSION. You may not, and may not allow or assist anyone
+   else to: (a) access, use, run, or deploy the Software, including on any website or
+   service; (b) copy, clone for use, mirror, or redistribute it; (c) modify it or create
+   derivative works or competing products from it; (d) sell, license, rent, or otherwise
+   commercialize it; (e) remove or alter any copyright, trademark, or proprietary notice;
+   (f) use the PILOT name, logo, or branding; (g) reverse engineer or extract its
+   templates, copy, or design for use elsewhere; or (h) use it to train, fine-tune, or
+   benchmark any machine-learning model.
+
+4. UNAUTHORIZED ACCESS. Any access to or use of the Software, or of any site, service, or
+   data deployed from it, that is not expressly authorized in writing by the Owner is
+   unauthorized. Unauthorized access, use, or distribution is a violation of this license
+   and of applicable law, and may result in civil liability and criminal prosecution to the
+   fullest extent permitted.
+
+5. END-USER DATA. Data a person enters into a deployment of the Software is stored in
+   that person's own browser. Nothing in this license transfers ownership of that data to
+   the Owner.
+
+6. NO WARRANTY. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+   NON-INFRINGEMENT. IN NO EVENT SHALL THE OWNER BE LIABLE FOR ANY CLAIM, DAMAGES, OR
+   OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+7. TERMINATION AND REMEDIES. Any breach terminates any permission that may have been
+   granted. The Owner may seek injunctive relief and all other remedies available at law
+   or in equity.
+
+8. THIRD-PARTY MATERIAL. Third-party services referenced by the Software (for example
+   fonts, EmailJS, Ollama, and social platforms) remain the property of their respective
+   owners and are governed by their own terms.
+
+For licensing or permission requests, contact the Owner through the GitHub account
+"okmantz".

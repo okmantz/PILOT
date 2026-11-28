@@ -1,4 +1,4 @@
-import { $, html, ic } from '../core/dom.js';
+import { $, html, ic, logoMark } from '../core/dom.js';
 import { auth, replaceState, defaultState } from '../core/store.js';
 import { toast, esc } from '../core/ui.js';
 import { loadDemo } from '../data/demo.js';
@@ -6,7 +6,7 @@ import { loadDemo } from '../data/demo.js';
 export default function view(root, { onDone }) {
   let mode = auth.count() ? 'login' : 'signup';
   const draw = () => {
-    root.innerHTML = `<div class="auth"><div class="auth-l"><div class="logo" style="padding:0 0 28px"><i>${ic('bolt', 16)}</i>FORGE</div>
+    root.innerHTML = `<div class="auth"><div class="auth-l"><div class="logo-big">${logoMark(30)}<span>PILOT</span></div>
     <h1>Turn any idea into a business that <span class="grad-t">prints money</span>.</h1>
     <p class="mut" style="font-size:16px;margin:16px 0 26px;max-width:480px">Websites, funnels, video sales letters, ads, CRM, dialer, email &amp; SMS, automations — and a coach that tells you exactly what to do next. All in one place, all stored privately on your device.</p>
     <div class="col" style="gap:14px">${[['flag', 'A guided roadmap from first idea to first customer'], ['globe', 'Drag-and-drop sites, funnels and forms with premium templates'], ['megaphone', 'Ad studio, ad-library research and metrics diagnosis'], ['phone', 'CRM, pipeline, power-dialer, sequences and automations']].map(([i, t]) => `<div class="row"><span class="step-n" style="color:var(--brand2)">${ic(i, 15)}</span><span>${t}</span></div>`).join('')}</div></div>
@@ -21,7 +21,7 @@ export default function view(root, { onDone }) {
     $('#sw').onclick = e => { e.preventDefault(); mode = mode === 'login' ? 'signup' : 'login'; draw(); };
     $('#demo').onclick = async e => {
       e.preventDefault();
-      try { try { await auth.signup({ name: 'Demo User', email: 'demo@forge.local', password: 'demo1234' }); } catch { await auth.login('demo@forge.local', 'demo1234'); } loadDemo(); toast('Demo workspace loaded'); onDone(); } catch (x) { $('#err').textContent = x.message; }
+      try { try { await auth.signup({ name: 'Demo User', email: 'demo@pilot.local', password: 'demo1234' }); } catch { await auth.login('demo@pilot.local', 'demo1234'); } loadDemo(); toast('Demo workspace loaded'); onDone(); } catch (x) { $('#err').textContent = x.message; }
     };
     $('#af').onsubmit = async e => {
       e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const b = $('button[type=submit]', e.target); b.disabled = true;

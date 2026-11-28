@@ -1,7 +1,8 @@
-import { $, $$, html, on, ic } from './core/dom.js';
-import { auth, db, me, subscribe, mutate, flush } from './core/store.js';
-import { toast, modal, esc } from './core/ui.js';
-import { initials, fmt } from './core/util.js';
+import { $, $$, html, on, ic, logoMark } from './core/dom.js';
+import { auth, db, me, subscribe, mutate, flush, workspaces, activeWorkspace, switchWorkspace, createWorkspace } from './core/store.js';
+import { toast, modal, esc, menu, promptBox } from './core/ui.js';
+import { avatarHtml, avatarEditor } from './core/avatars.js';
+import { fmt } from './core/util.js';
 import { progress } from './data/roadmap.js';
 import { dueSteps } from './engine/crm.js';
 
@@ -12,14 +13,18 @@ const R = [
   ['ads', 'ads', 'ads'], ['research', 'research', 'research'], ['contacts', 'contacts', 'contacts'], ['pipeline', 'pipeline', 'pipeline'], ['today', 'today', 'today'], ['dialer', 'dialer', 'dialer'],
   ['messages', 'messages', 'messages'], ['outreach', 'outreach', 'outreach'], ['calendar', 'calendar', 'calendar'], ['analytics', 'analytics', 'analytics'], ['planner', 'planner', 'planner'], ['automations', 'automations', 'automations'], ['settings', 'settings', 'settings'],
 ];
+export const EDEN_URL = 'https://okmantz.github.io/EDEN-VIDEO/';
+/* [route id, icon, label, badge key, external url] */
 const NAV = [
   ['Start', [['dashboard', 'home', 'Command Center'], ['roadmap', 'flag', 'Launch Roadmap'], ['learn', 'book', 'Playbooks']]],
-  ['Build', [['brand', 'palette', 'Brand & Strategy'], ['offers', 'dollar', 'Offers'], ['sites', 'globe', 'Websites'], ['funnels', 'funnel', 'Funnels'], ['forms', 'form', 'Forms & Intake'], ['vsl', 'video', 'VSL Studio']]],
+  ['Build', [['brand', 'palette', 'Brand & Strategy'], ['offers', 'dollar', 'Offers'], ['sites', 'globe', 'Websites'], ['funnels', 'funnel', 'Funnels'], ['forms', 'form', 'Forms & Intake']]],
+  ['Content', [['vsl', 'video', 'VSL Studio'], ['eden', 'film', 'Eden Studio', null, EDEN_URL]]],
   ['Traffic', [['ads', 'megaphone', 'Ad Studio'], ['research', 'search', 'Research'], ['outreach', 'send', 'Outreach']]],
   ['Sell', [['today', 'bell', 'Today', 'tasks'], ['contacts', 'users', 'Contacts', 'contacts'], ['pipeline', 'kanban', 'Pipeline'], ['dialer', 'phone', 'Dialer'], ['messages', 'mail', 'Email & SMS'], ['calendar', 'calendar', 'Calendar']]],
   ['Grow', [['analytics', 'chart', 'Analytics'], ['planner', 'target', 'Goal Planner'], ['automations', 'repeat', 'Automations']]],
+  ['System', [['settings', 'settings', 'Settings']]],
 ];
-const MOBILE = [['dashboard', 'home', 'Home'], ['roadmap', 'flag', 'Roadmap'], ['contacts', 'users', 'CRM'], ['sites', 'globe', 'Build']];
+const MOBILE = [['dashboard', 'home', 'Home'], ['today', 'bell', 'Today'], ['contacts', 'users', 'CRM'], ['ads', 'megaphone', 'Ads']];
 const $root = $('#root');
 let cleanup = null, shellMounted = false, current = '';
 
@@ -30,7 +35,7 @@ async function boot() {
   if (await auth.resume()) startApp(); else showAuth();
 }
 export function go(path) { location.hash = '#' + path; }
-window.forgeGo = go;
+window.forgeGo = go; window.pilotGo = go;
 
 async function showAuth() {
   shellMounted = false; $root.innerHTML = ''; document.documentElement.dataset.theme = 'dark';
@@ -43,34 +48,61 @@ function startApp(fresh) {
   if (!location.hash || location.hash === '#/' || location.hash.startsWith('#/auth')) location.hash = '#/dashboard'; else route();
 }
 
+const wsName = () => (workspaces().find(w => w.id === activeWorkspace()) || {}).name || 'Command center';
 function mountShell() {
   const s = db(), a = me();
-  $root.innerHTML = `<div class="app"><aside class="side" id="side"><div class="logo"><i>${ic('bolt', 16)}</i>FORGE</div><nav class="nav" id="nav"></nav>
-  <div class="side-f"><div class="me" id="me">${`<span class="avatar">${esc(initials(a.name))}</span>`}<div style="min-width:0"><div class="b ell">${esc(a.name)}</div><div class="xs mut ell">${esc(s.brand.name || a.email)}</div></div>${ic('chevD', 16, 'mut')}</div></div></aside>
-  <div class="main"><header class="top"><button class="icb mmenu" id="burger" aria-label="Menu" style="display:none">${ic('menu')}</button><div class="srch" id="srch">${ic('search', 16)}<span>Search or jump to…</span><kbd>⌘K</kbd></div><div class="sp"></div>
-  <button class="btn sm pri" id="qa">${ic('plus', 16)}<span class="hm">Quick add</span></button><button class="icb" id="theme" title="Toggle theme">${ic(s.ui.theme === 'dark' ? 'sun' : 'moon')}</button></header>
+  $root.innerHTML = `<div class="app"><aside class="side" id="side"><div class="logo"><a href="#/dashboard" class="logo-a" aria-label="PILOT home">${logoMark(21)}<span>PILOT</span></a><button class="icb side-x" id="sidex" aria-label="Close menu">${ic('x', 18)}</button></div>
+  <button class="ws" id="ws" aria-label="Switch command center"><span class="ws-ic">${ic('layers', 15)}</span><span class="ws-t"><small>Command center</small><b class="ell" id="wsn">${esc(wsName())}</b></span>${ic('chevD', 15, 'mut')}</button>
+  <nav class="nav" id="nav"></nav>
+  <div class="side-f"><div class="me" id="me" role="button" tabindex="0">${avatarHtml(a)}<div style="min-width:0"><div class="b ell" id="men">${esc(a.name)}</div><div class="xs mut ell">${esc(a.email)}</div></div>${ic('chevU', 15, 'mut')}</div></div></aside>
+  <div class="main"><header class="top"><button class="icb mmenu" id="burger" aria-label="Menu" style="display:none">${ic('menu')}</button><button class="ws-chip" id="wsTop" aria-label="Switch command center">${ic('layers', 14)}<span class="ell" id="wsTopN">${esc(wsName())}</span>${ic('chevD', 13)}</button><div class="srch" id="srch">${ic('search', 16)}<span>Search or jump to…</span><kbd>⌘K</kbd></div><div class="sp"></div>
+  <button class="btn sm pri" id="qa">${ic('plus', 16)}<span class="hm">Quick add</span></button><button class="icb" id="theme" title="Toggle theme" aria-label="Toggle theme">${ic(s.ui.theme === 'dark' ? 'sun' : 'moon')}</button></header>
   <main class="view" id="view"></main></div></div>
-  <nav class="mnav" id="mnav"></nav><button class="coach-fab" id="coachFab" aria-label="Ask your coach">${ic('sparkles', 24)}</button>`;
+  <nav class="mnav" id="mnav"></nav><button class="coach-fab" id="coachFab" aria-label="Ask your coach">${ic('sparkles', 22)}</button>`;
   renderNav();
   const burger = $('#burger'); if (innerWidth <= 900) burger.style.display = 'grid';
-  addEventListener('resize', () => { burger.style.display = innerWidth <= 900 ? 'grid' : 'none'; });
-  burger.onclick = () => toggleSide(true);
+  addEventListener('resize', () => { const b = $('#burger'); if (b) b.style.display = innerWidth <= 900 ? 'grid' : 'none'; });
+  burger.onclick = () => toggleSide(true); $('#sidex').onclick = () => toggleSide(false);
   on($('#nav'), 'click', 'a', () => toggleSide(false));
+  $('#nav').addEventListener('toggle', e => { const d = e.target.closest?.('details[data-g]'); if (!d) return; const g = d.dataset.g, closed = !d.open; if (!!db().ui.navClosed[g] !== closed) mutate(st => { st.ui.navClosed[g] = closed; }); }, true);
   $('#srch').onclick = openCmd; $('#theme').onclick = () => { mutate(st => { st.ui.theme = st.ui.theme === 'dark' ? 'light' : 'dark'; }); document.documentElement.dataset.theme = db().ui.theme; $('#theme').innerHTML = ic(db().ui.theme === 'dark' ? 'sun' : 'moon'); };
   $('#qa').onclick = e => quickAdd(e.currentTarget);
-  $('#me').onclick = e => import('./core/ui.js').then(u => u.menu(e.currentTarget, [{ label: 'Settings', icon: 'settings', onClick: () => go('/settings') }, { label: 'Backup & data', icon: 'download', onClick: () => go('/settings/data') }, '-', { label: 'Sign out', icon: 'lock', onClick: () => { auth.logout(); showAuth(); } }]));
+  $('#ws').onclick = e => wsMenu(e.currentTarget); $('#wsTop').onclick = e => wsMenu(e.currentTarget);
+  $('#me').onclick = e => menu(e.currentTarget, [{ label: 'Profile picture', icon: 'user', onClick: editAvatar }, { label: 'Settings', icon: 'settings', onClick: () => go('/settings') }, { label: 'Command centers', icon: 'layers', onClick: () => go('/settings/workspaces') }, { label: 'Backup & data', icon: 'download', onClick: () => go('/settings/data') }, '-', { label: 'Sign out', icon: 'logout', onClick: () => { auth.logout(); showAuth(); } }]);
   import('./modules/coach.js').then(m => m.mountCoach($('#coachFab')));
   document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); } });
-  subscribe(refreshBadges); shellMounted = true;
+  subscribe(() => { refreshBadges(); refreshMe(); }); shellMounted = true;
 }
+async function editAvatar() { const v = await avatarEditor(me()); if (v === null) return; auth.setAvatar(v); toast(v ? 'Profile picture updated' : 'Profile picture removed'); }
+function refreshMe() { if (!shellMounted) return; const m = $('#me'); if (!m || !me()) return; const a = me(), old = $('.avatar', m); if (old) old.outerHTML = avatarHtml(a); const n = $('#men'); if (n) n.textContent = a.name; const w = $('#wsn'); if (w) w.textContent = wsName(); const w2 = $('#wsTopN'); if (w2) w2.textContent = wsName(); }
+function wsMenu(anchor) {
+  const cur = activeWorkspace();
+  menu(anchor, [...workspaces().map(w => ({ label: w.name, icon: w.id === cur ? 'checkc' : 'layers', onClick: () => { if (w.id !== cur) doSwitch(w.id); } })), '-', { label: 'New command center…', icon: 'plus', onClick: newCommandCenter }, { label: 'Manage command centers', icon: 'settings', onClick: () => go('/settings/workspaces') }]);
+}
+async function doSwitch(id) { await switchWorkspace(id); remount(); toast('Switched to ' + wsName()); }
+export async function newCommandCenter() {
+  const name = await promptBox('New command center', '', { label: 'Name it after the offer or business', ph: 'e.g. Fitness Coaching', yes: 'Create' }); if (name === null) return;
+  await createWorkspace(name || 'New command center'); remount(true);
+}
+/* Rebuild the whole shell after the active command center changes (everything is read from the new one). */
+function remount(askOnboarding) {
+  if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
+  $$('.mdl-back').forEach(m => m.remove()); shellMounted = false; mountShell();
+  if (askOnboarding && !db().profile.onboarded) { location.hash = '#/dashboard'; import('./modules/onboarding.js').then(m => m.default({ go, name: wsName() })); return; }
+  if (location.hash === '#/dashboard') route(); else location.hash = '#/dashboard';
+}
+export { remount };
+window.pilotRemount = remount; window.pilotNewCenter = () => newCommandCenter();
 function toggleSide(open) {
   const sd = $('#side'); if (!sd) return; sd.classList.toggle('open', open); $$('.scrim').forEach(x => x.remove());
   if (open) { const sc = html('<div class="scrim"></div>'); sc.onclick = () => toggleSide(false); document.body.appendChild(sc); }
 }
 function renderNav() {
-  const cnt = badgeCounts();
-  $('#nav').innerHTML = NAV.map(([g, items]) => `<div class="nav-g">${g}</div>${items.map(([id, i, l, b]) => `<a class="nav-i ${current === id ? 'on' : ''}" href="#/${id}" data-nav="${id}">${ic(i, 18)}<span>${l}</span>${b && cnt[b] ? `<span class="cnt">${cnt[b]}</span>` : ''}</a>`).join('')}`).join('') + `<div class="nav-g">System</div><a class="nav-i ${current === 'settings' ? 'on' : ''}" href="#/settings" data-nav="settings">${ic('settings', 18)}<span>Settings</span></a>`;
-  $('#mnav').innerHTML = MOBILE.map(([id, i, l]) => `<a href="#/${id}" class="${current === id ? 'on' : ''}">${ic(i, 22)}${l}</a>`).join('') + `<button id="mmore" class="${['pipeline', 'ads', 'messages'].includes(current) ? 'on' : ''}">${ic('menu', 22)}More</button>`;
+  const cnt = badgeCounts(), closedMap = db().ui.navClosed || {};
+  $('#nav').innerHTML = NAV.map(([g, items]) => `<details class="nav-grp" data-g="${g}" ${closedMap[g] ? '' : 'open'}><summary class="nav-g"><span>${g}</span>${ic('chevD', 14)}</summary><div class="nav-items">${items.map(([id, i, l, b, ext]) => ext
+    ? `<a class="nav-i" href="${ext}" target="_blank" rel="noopener" data-nav="${id}">${ic(i, 18)}<span>${l}</span>${ic('external', 13, 'ext-ic')}</a>`
+    : `<a class="nav-i ${current === id ? 'on' : ''}" href="#/${id}" data-nav="${id}">${ic(i, 18)}<span>${l}</span>${b && cnt[b] ? `<span class="cnt">${cnt[b]}</span>` : ''}</a>`).join('')}</div></details>`).join('');
+  $('#mnav').innerHTML = MOBILE.map(([id, i, l]) => `<a href="#/${id}" class="${current === id ? 'on' : ''}">${ic(i, 22)}${l}</a>`).join('') + `<button id="mmore" class="${MOBILE.some(m => m[0] === current) ? '' : 'on'}">${ic('menu', 22)}More</button>`;
   const mm = $('#mmore'); if (mm) mm.onclick = () => toggleSide(true);
 }
 function badgeCounts() { const s = db(), now = Date.now(); return { tasks: s.tasks.filter(t => !t.done && t.due <= now + 864e5).length + dueSteps().length, contacts: s.contacts.length }; }
@@ -82,7 +114,8 @@ async function route() {
   if (!db() || !auth) return;
   if (!shellMounted) mountShell();
   const name = parts[0] || 'dashboard', r = R.find(x => x[0] === name) || R[0];
-  current = r[2]; renderNav(); toggleSide(false);
+  current = r[2]; const grp = NAV.find(([, it]) => it.some(x => x[0] === current && !x[4])); if (grp && db().ui.navClosed?.[grp[0]]) mutate(st => { st.ui.navClosed[grp[0]] = false; });
+  renderNav(); toggleSide(false);
   $$('.mdl-back').forEach(m => m.remove());
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
   const old = $('#view'), view = old.cloneNode(false); old.replaceWith(view); /* fresh element = no stale listeners from previous screens */
@@ -104,12 +137,12 @@ function onMsg(e) {
 
 /* ---------- command palette & quick add ---------- */
 function openCmd() {
-  const s = db(), items = [...NAV.flatMap(([, it]) => it.map(([id, i, l]) => ({ t: l, i, r: `/${id}`, k: 'Go to' }))), { t: 'Settings', i: 'settings', r: '/settings', k: 'Go to' }, { t: 'Integrations', i: 'link', r: '/settings/integrations', k: 'Settings' }, { t: 'Backup / export data', i: 'download', r: '/settings/data', k: 'Settings' }, { t: 'New contact', i: 'plus', r: '/contacts?new=1', k: 'Create' }, { t: 'New page', i: 'plus', r: '/sites?new=1', k: 'Create' }, { t: 'New funnel', i: 'plus', r: '/funnels?new=1', k: 'Create' }, { t: 'New ad creative', i: 'plus', r: '/ads?new=1', k: 'Create' },
+  const s = db(), items = [...NAV.flatMap(([, it]) => it.map(([id, i, l, , ext]) => ({ t: l, i, r: `/${id}`, k: ext ? 'Open' : 'Go to', ext }))), { t: 'Integrations', i: 'link', r: '/settings/integrations', k: 'Settings' }, { t: 'Connected accounts (Facebook, Instagram, TikTok…)', i: 'link', r: '/settings/accounts', k: 'Settings' }, { t: 'Email, text & calling apps', i: 'phone', r: '/settings/calling', k: 'Settings' }, { t: 'Command centers', i: 'layers', r: '/settings/workspaces', k: 'Settings' }, { t: 'Profile picture', i: 'user', r: '/settings/account', k: 'Settings' }, { t: 'Backup / export data', i: 'download', r: '/settings/data', k: 'Settings' }, { t: 'New contact', i: 'plus', r: '/contacts?new=1', k: 'Create' }, { t: 'New page', i: 'plus', r: '/sites?new=1', k: 'Create' }, { t: 'New funnel', i: 'plus', r: '/funnels?new=1', k: 'Create' }, { t: 'New ad creative', i: 'plus', r: '/ads?new=1', k: 'Create' },
   ...s.contacts.slice(0, 400).map(c => ({ t: c.name || c.email, i: 'user', r: `/contacts/${c.id}`, k: 'Contact', sub: c.email })), ...s.pages.map(p => ({ t: p.name, i: 'globe', r: `/sites/${p.id}`, k: 'Page' })), ...s.funnels.map(f => ({ t: f.name, i: 'funnel', r: `/funnels/${f.id}`, k: 'Funnel' }))];
   const m = html(`<div class="mdl-back"><div class="cmd"><input placeholder="Search pages, contacts, tools…" autofocus><div class="res"></div></div></div>`); document.body.appendChild(m);
   const inp = $('input', m), res = $('.res', m); let sel = 0, list = [];
   const draw = () => { const q = inp.value.toLowerCase().trim(); list = items.filter(x => !q || (x.t + ' ' + (x.sub || '') + ' ' + x.k).toLowerCase().includes(q)).slice(0, 12); sel = Math.min(sel, Math.max(0, list.length - 1)); res.innerHTML = list.map((x, n) => `<div class="it ${n === sel ? 'on' : ''}" data-n="${n}">${ic(x.i, 18, 'mut')}<div style="min-width:0"><div class="b ell">${esc(x.t)}</div>${x.sub ? `<div class="xs mut ell">${esc(x.sub)}</div>` : ''}</div><span class="badge" style="margin-left:auto">${x.k}</span></div>`).join('') || '<div class="empty">No matches</div>'; };
-  const close = () => { m.remove(); document.removeEventListener('keydown', key, true); }, pick = n => { const x = list[n]; if (x) { close(); go(x.r); } };
+  const close = () => { m.remove(); document.removeEventListener('keydown', key, true); }, pick = n => { const x = list[n]; if (x) { close(); if (x.ext) window.open(x.ext, '_blank', 'noopener'); else go(x.r); } };
   const key = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowDown') { sel = Math.min(list.length - 1, sel + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter') pick(sel); };
   document.addEventListener('keydown', key, true); inp.oninput = () => { sel = 0; draw(); }; on(res, 'click', '.it', (e, t) => pick(+t.dataset.n)); m.onmousedown = e => { if (e.target === m) close(); }; draw();
 }

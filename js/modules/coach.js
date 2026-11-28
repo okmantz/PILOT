@@ -15,7 +15,7 @@ const PAGE_TIP = { dashboard: 'Command Center', roadmap: 'Launch Roadmap', offer
 function local(q) {
   const s = db(), t = q.toLowerCase(), P = progress(s);
   if (/(what|where).*(next|now|start|do)|next step|stuck|lost|what now|what should i/.test(t)) {
-    const n = P.next; if (!n) return { text: 'You’ve completed every roadmap step. 🎉 Now it’s about volume and optimisation: increase ad spend on winners, test new angles weekly, and fix your biggest funnel leak in Analytics.', links: [{ l: 'Open Analytics', r: '/analytics' }] };
+    const n = P.next; if (!n) return { text: 'You’ve completed every roadmap step. Now it’s about volume and optimisation: increase ad spend on winners, test new angles weekly, and fix your biggest funnel leak in Analytics.', links: [{ l: 'Open Analytics', r: '/analytics' }] };
     return { text: `You’re ${P.pct}% through the roadmap (${P.done}/${P.total}).\n\n**Next step: ${n.title}**\n${n.why}${n.est ? `\n\nTakes about ${n.est}.` : ''}`, links: [{ l: n.cta || 'Do it now', r: n.route }, { l: 'See full roadmap', r: '/roadmap' }] };
   }
   if (/how (am i|are we) doing|my (numbers|metrics|stats|results)|summary|progress|report/.test(t)) {
@@ -45,7 +45,7 @@ export function mountCoach(fab) {
     try {
       if (aiReady() && !/(what|where).*(next|now)|how am i doing/i.test(q)) {
         const kb = search(q, 2).map(a => `## ${a.title}\n${a.body}`).join('\n\n'), P = progress(db()), hist = msgs().slice(-8, -1).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }));
-        const sys = `You are FORGE Coach, an expert business-launch and direct-response marketing coach inside a CRM/funnel app. Be specific, practical and concise (under 180 words unless asked for more). Give numbered steps when helpful. Never promise income; be honest about risk. If useful, point to FORGE features by name (Offers, Funnels, Ad Studio, Dialer, Roadmap, Planner).\n\nUSER'S BUSINESS:\n${bizContext()}\nRoadmap: ${P.pct}% complete. Next step: ${P.next?.title || 'done'}. Current screen: ${PAGE_TIP[here()] || here()}.\n\nRELEVANT PLAYBOOK EXCERPTS:\n${kb || '(none)'}`;
+        const sys = `You are PILOT Coach, an expert business-launch and direct-response marketing coach inside a CRM/funnel app. Be specific, practical and concise (under 180 words unless asked for more). Give numbered steps when helpful. Never promise income; be honest about risk. If useful, point to PILOT features by name (Offers, Funnels, Ad Studio, Dialer, Roadmap, Planner).\n\nUSER'S BUSINESS:\n${bizContext()}\nRoadmap: ${P.pct}% complete. Next step: ${P.next?.title || 'done'}. Current screen: ${PAGE_TIP[here()] || here()}.\n\nRELEVANT PLAYBOOK EXCERPTS:\n${kb || '(none)'}`;
         const r = await ai([...hist.filter(h => h.content), { role: 'user', content: q }], { system: sys, max: 700 }); push({ role: 'assistant', text: r, links: l.links }); }
       else push({ role: 'assistant', text: l.text, links: l.links });
     } catch (e) { push({ role: 'assistant', text: l.text + `\n\n_(AI unavailable: ${e.message})_`, links: l.links }); }

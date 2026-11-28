@@ -1,4 +1,7 @@
 import { esc, uid, num } from '../core/util.js';
+import { ic } from '../core/dom.js';
+const LEGACY = { '🎯': 'target', '⚡': 'zap', '🛡️': 'shield', '✨': 'sparkles', '🚀': 'rocket', '💰': 'dollar', '⭐': 'star', '✅': 'checkc', '🔒': 'lock', '📈': 'chart' };
+const icoHtml = v => { const k = LEGACY[v] || v; return /^[a-z][a-z0-9]*$/i.test(k || '') ? ic(k, 24) : esc(v || ''); };
 
 /* ---------- helpers shared by block renderers ---------- */
 const F = (c, p) => c.edit ? ` data-f="${p}"` : '';
@@ -34,7 +37,7 @@ export function fieldHtml(fl) {
 export const DEFAULT_FORM = { id: 'default', name: 'Quick form', submit: 'Get Started', success: "Thanks — you're in! Check your inbox.", redirect: '', consent: '', fields: [{ id: 'name', label: 'Full name', type: 'text', req: true, map: 'name' }, { id: 'email', label: 'Email', type: 'email', req: true, map: 'email' }] };
 export function formHtml(f, c, button) {
   const r = f.redirect ? href(c, f.redirect) : '';
-  return `<form class="fm" data-form="${esc(f.id)}" data-redirect="${r}">${f.fields.map(fieldHtml).join('')}<button class="bt pri lg full" type="submit">${esc(button || f.submit || 'Submit')}</button>${f.consent ? `<small class="note">${esc(f.consent)}</small>` : ''}<small class="note">🔒 We respect your privacy. No spam, ever.</small></form><div class="fok hid">${esc(f.success)}</div>`;
+  return `<form class="fm" data-form="${esc(f.id)}" data-redirect="${r}">${f.fields.map(fieldHtml).join('')}<button class="bt pri lg full" type="submit">${esc(button || f.submit || 'Submit')}</button>${f.consent ? `<small class="note">${esc(f.consent)}</small>` : ''}<small class="note">We respect your privacy. No spam, ever.</small></form><div class="fok hid">${esc(f.success)}</div>`;
 }
 const TXT = (k, l, extra = {}) => ({ k, l, t: 'text', ...extra });
 const AREA = (k, l, extra = {}) => ({ k, l, t: 'area', ...extra });
@@ -66,9 +69,9 @@ export const BLOCKS = {
   },
   features: {
     name: 'Features Grid', cat: 'Content', icon: 'grid', desc: 'Icon cards in 2–4 columns',
-    def: { eyebrow: 'WHAT YOU GET', title: 'Everything you need to win', sub: '', cols: '3', items: [{ icon: '⚡', title: 'Fast results', text: 'Get moving in days, not months, with a clear plan.' }, { icon: '🎯', title: 'Built for you', text: 'Tailored to your goals instead of one-size-fits-all.' }, { icon: '🛡️', title: 'Zero risk', text: 'Backed by a clear guarantee so you can start with confidence.' }], bg: 'default', pad: 'm', anchor: 'how' },
-    fields: [TXT('eyebrow', 'Eyebrow'), AREA('title', 'Title'), AREA('sub', 'Subtitle'), { k: 'cols', l: 'Columns', t: 'select', o: ['2', '3', '4'] }, { k: 'items', l: 'Cards', t: 'list', f: [TXT('icon', 'Emoji / icon'), TXT('title', 'Title'), AREA('text', 'Text')], add: { icon: '✨', title: 'New feature', text: 'Describe it.' }, label: 'title' }],
-    render: (p, c, b) => sec(b, `${head(c, p)}<div class="grid c${p.cols || 3}">${(p.items || []).map((i, n) => `<div class="card"><div class="ico"${F(c, `items.${n}.icon`)}>${esc(i.icon)}</div><h3${F(c, `items.${n}.title`)}>${esc(i.title)}</h3><p class="pl"${F(c, `items.${n}.text`)}>${esc(i.text)}</p></div>`).join('')}</div>`),
+    def: { eyebrow: 'WHAT YOU GET', title: 'Everything you need to win', sub: '', cols: '3', items: [{ icon: 'zap', title: 'Fast results', text: 'Get moving in days, not months, with a clear plan.' }, { icon: 'target', title: 'Built for you', text: 'Tailored to your goals instead of one-size-fits-all.' }, { icon: 'shield', title: 'Zero risk', text: 'Backed by a clear guarantee so you can start with confidence.' }], bg: 'default', pad: 'm', anchor: 'how' },
+    fields: [TXT('eyebrow', 'Eyebrow'), AREA('title', 'Title'), AREA('sub', 'Subtitle'), { k: 'cols', l: 'Columns', t: 'select', o: ['2', '3', '4'] }, { k: 'items', l: 'Cards', t: 'list', f: [TXT('icon', 'Emoji / icon'), TXT('title', 'Title'), AREA('text', 'Text')], add: { icon: 'sparkles', title: 'New feature', text: 'Describe it.' }, label: 'title' }],
+    render: (p, c, b) => sec(b, `${head(c, p)}<div class="grid c${p.cols || 3}">${(p.items || []).map((i, n) => `<div class="card"><div class="ico"${F(c, `items.${n}.icon`)}>${icoHtml(i.icon)}</div><h3${F(c, `items.${n}.title`)}>${esc(i.title)}</h3><p class="pl"${F(c, `items.${n}.text`)}>${esc(i.text)}</p></div>`).join('')}</div>`),
   },
   steps: {
     name: 'Steps', cat: 'Content', icon: 'list', desc: 'Numbered how-it-works', def: { eyebrow: 'HOW IT WORKS', title: 'Three simple steps', sub: '', items: [{ title: 'Tell us about you', text: 'Answer a few quick questions so we can tailor everything.' }, { title: 'Get your plan', text: 'We map out the exact steps to reach your goal.' }, { title: 'Take action', text: 'Follow the plan with support whenever you need it.' }], bg: 'alt', pad: 'm' },
@@ -138,7 +141,7 @@ export const BLOCKS = {
   booking: {
     name: 'Booking Calendar', cat: 'Convert', icon: 'calendar', desc: 'Embed Calendly / Cal.com / etc.', def: { eyebrow: 'NEXT STEP', title: 'Pick a time that works for you', sub: '', url: '', height: 700, bg: 'default', pad: 'm', anchor: 'book' },
     fields: [TXT('eyebrow', 'Eyebrow'), AREA('title', 'Title'), AREA('sub', 'Subtitle'), TXT('url', 'Booking link', { hint: 'Calendly, Cal.com, SavvyCal, TidyCal, Google Calendar scheduling…' }), { k: 'height', l: 'Height (px)', t: 'num' }],
-    render: (p, c, b) => sec(b, `${head(c, p)}${/^https:\/\//.test(p.url || '') ? `<iframe class="bk" src="${esc(p.url)}" style="height:${num(p.height) || 700}px" loading="lazy"></iframe>` : '<div class="card tc"><p class="lead">📅 Add your Calendly or Cal.com link in the editor to show your calendar here.</p></div>'}`),
+    render: (p, c, b) => sec(b, `${head(c, p)}${/^https:\/\//.test(p.url || '') ? `<iframe class="bk" src="${esc(p.url)}" style="height:${num(p.height) || 700}px" loading="lazy"></iframe>` : '<div class="card tc"><p class="lead">Add your Calendly or Cal.com link in the editor to show your calendar here.</p></div>'}`),
   },
   text: {
     name: 'Text', cat: 'Content', icon: 'type', desc: 'Headline and paragraphs', def: { title: 'A short headline', text: 'Write anything here. Separate paragraphs with a blank line.', bg: 'default', pad: 'm', align: 'left' },

@@ -2,7 +2,7 @@
 const Q = (label, opts) => ({ label, options: opts.map(([l, s]) => ({ label: l, score: s })) });
 export const NICHES = {
   trading: {
-    label: 'Trading / prop-firm education', icon: '📈',
+    label: 'Trading / prop-firm education', icon: 'chart',
     aud: 'aspiring funded traders', out: 'pass a prop-firm evaluation and trade funded capital', mech: 'a rules-based, risk-first trading system', price: 997, offer: 'Funded Trader Accelerator',
     pains: ['blowing evaluation accounts', 'inconsistent results and no edge', 'over-trading and emotional decisions', 'paying for course after course with nothing to show'],
     desires: ['a repeatable strategy with defined risk', 'passing the evaluation without gambling', 'a first payout', 'trading with calm confidence'],
@@ -17,7 +17,7 @@ export const NICHES = {
     kw: ['prop firm', 'funded trader', 'futures trading', 'trading strategy', 'forex education', 'day trading course'],
   },
   coaching: {
-    label: 'Coaching / consulting', icon: '🧭', aud: 'ambitious professionals', out: 'reach their next level with a clear, personalised plan', mech: 'a proven 1:1 coaching framework', price: 2500, offer: 'Breakthrough Coaching Program',
+    label: 'Coaching / consulting', icon: 'target', aud: 'ambitious professionals', out: 'reach their next level with a clear, personalised plan', mech: 'a proven 1:1 coaching framework', price: 2500, offer: 'Breakthrough Coaching Program',
     pains: ['feeling stuck and unsure what to do next', 'wasting time on advice that doesn’t fit them', 'doing it all alone', 'inconsistent results'], desires: ['clarity and a plan', 'accountability', 'faster progress', 'confidence in their next move'],
     objections: ['"I can’t afford it."', '"I don’t have time."', '"Will it work for me?"'], proof: 'Use named client results with timeframes and what they did to get them.',
     magnet: { name: 'The 5-Step Clarity Blueprint', desc: 'A short guide to get unstuck and decide what to do next.' }, cta: 'Book a Free Discovery Call', hook: 'If you’re working this hard and still not where you want to be, it’s usually one of three things.',
@@ -26,7 +26,7 @@ export const NICHES = {
     qs: [Q('What best describes you?', [['Just exploring', 1], ['Ready to start soon', 3], ['Ready to start now', 5]]), Q('What’s your biggest challenge?', [['Clarity', 3], ['Consistency', 3], ['Time', 2], ['Confidence', 3]]), Q('Are you able to invest in solving this?', [['Not right now', 0], ['Yes, within a budget', 3], ['Yes, I’m ready', 5]])], kw: ['business coach', 'life coach', 'executive coaching', 'consulting'],
   },
   agency: {
-    label: 'Marketing / service agency', icon: '🚀', aud: 'growing businesses', out: 'get a predictable flow of qualified leads and customers', mech: 'a done-for-you lead generation system', price: 2000, offer: 'Done-For-You Growth System',
+    label: 'Marketing / service agency', icon: 'rocket', aud: 'growing businesses', out: 'get a predictable flow of qualified leads and customers', mech: 'a done-for-you lead generation system', price: 2000, offer: 'Done-For-You Growth System',
     pains: ['feast-or-famine lead flow', 'agencies that over-promise and under-deliver', 'wasted ad spend', 'no idea what’s actually working'], desires: ['predictable leads every week', 'a team that just handles it', 'clear reporting', 'a positive return on ad spend'],
     objections: ['"We tried an agency before."', '"Is it worth the retainer?"', '"How fast will we see results?"'], proof: 'Show case studies with cost per lead, booked calls and revenue — with dates.',
     magnet: { name: 'The Lead-Flow Audit', desc: 'A free review of your funnel, ads and follow-up with 3 quick wins.' }, cta: 'Get My Free Growth Audit', hook: 'Your ads aren’t the problem. Your follow-up is.',
@@ -35,7 +35,7 @@ export const NICHES = {
     qs: [Q('Monthly revenue?', [['Under $10k', 1], ['$10k–$50k', 3], ['$50k–$250k', 5], ['$250k+', 5]]), Q('Monthly marketing budget?', [['Under $1k', 0], ['$1k–$5k', 3], ['$5k+', 5]]), Q('How soon do you want to start?', [['Just researching', 1], ['Within 30 days', 4], ['Immediately', 5]])], kw: ['lead generation', 'marketing agency', 'facebook ads agency', 'seo services'],
   },
   local: {
-    label: 'Local service business', icon: '🛠️', aud: 'homeowners in your area', out: 'get the job done right, on time, at a fair price', mech: 'a simple, no-surprises process', price: 500, offer: 'Free Estimate & Priority Booking',
+    label: 'Local service business', icon: 'wrench', aud: 'homeowners in your area', out: 'get the job done right, on time, at a fair price', mech: 'a simple, no-surprises process', price: 500, offer: 'Free Estimate & Priority Booking',
     pains: ['contractors who don’t show up', 'surprise costs', 'not knowing who to trust', 'waiting weeks for a quote'], desires: ['a fast, honest quote', 'quality work', 'a crew that shows up', 'peace of mind'],
     objections: ['"Are you licensed and insured?"', '"How much will it cost?"', '"When can you start?"'], proof: 'Use real before/after photos, Google reviews and years in business.',
     magnet: { name: 'Free On-Site Estimate', desc: 'Same-week estimate with a fixed written quote.' }, cta: 'Get My Free Quote', hook: 'Get a fixed price — in writing — before we lift a finger.',
@@ -44,7 +44,7 @@ export const NICHES = {
     qs: [Q('What do you need done?', [['Repair', 3], ['Replacement / install', 4], ['Not sure yet', 2]]), Q('When do you need it?', [['ASAP', 5], ['Within a month', 3], ['Just planning', 1]]), Q('Do you own the property?', [['Yes', 3], ['No', 0]])], kw: ['near me', 'free estimate', 'contractor', 'repair'],
   },
   ecom: {
-    label: 'E-commerce / product', icon: '🛍️', aud: 'shoppers who care about quality', out: 'enjoy a better product they’ll actually love using', mech: 'a premium, thoughtfully designed product', price: 59, offer: 'Launch Bundle',
+    label: 'E-commerce / product', icon: 'bag', aud: 'shoppers who care about quality', out: 'enjoy a better product they’ll actually love using', mech: 'a premium, thoughtfully designed product', price: 59, offer: 'Launch Bundle',
     pains: ['cheap products that break', 'confusing options', 'slow shipping', 'unclear returns'], desires: ['quality that lasts', 'fast delivery', 'a brand they trust', 'easy returns'],
     objections: ['"Is it worth the price?"', '"What if I don’t like it?"', '"How long is shipping?"'], proof: 'Use real reviews, UGC photos/videos, and ratings counts.',
     magnet: { name: '10% Off Your First Order', desc: 'Join the list for early access and a welcome discount.' }, cta: 'Shop the Collection', hook: 'We built the one you’ve been wishing existed.',
@@ -53,7 +53,7 @@ export const NICHES = {
     qs: [Q('What are you shopping for?', [['Myself', 3], ['A gift', 3]]), Q('When do you want it?', [['This week', 4], ['This month', 2], ['Just browsing', 1]])], kw: ['best', 'review', 'buy online', 'bundle'],
   },
   saas: {
-    label: 'Software / SaaS', icon: '💻', aud: 'teams that want to save time', out: 'automate busywork and focus on growth', mech: 'a simple, powerful app', price: 49, offer: 'Pro Plan',
+    label: 'Software / SaaS', icon: 'monitor', aud: 'teams that want to save time', out: 'automate busywork and focus on growth', mech: 'a simple, powerful app', price: 49, offer: 'Pro Plan',
     pains: ['manual busywork', 'tools that don’t talk to each other', 'spreadsheets everywhere', 'no visibility into what’s working'], desires: ['time back', 'one source of truth', 'automation', 'clear reporting'],
     objections: ['"Another tool to learn?"', '"Is it secure?"', '"Will it integrate with what we use?"'], proof: 'Show usage stats, logos, G2-style ratings and a live demo.',
     magnet: { name: 'Free 14-Day Trial', desc: 'No credit card. Set up in 5 minutes.' }, cta: 'Start Free Trial', hook: 'Stop doing by hand what software can do in seconds.',
@@ -62,7 +62,7 @@ export const NICHES = {
     qs: [Q('Team size?', [['Just me', 2], ['2–10', 4], ['11–50', 5], ['50+', 5]]), Q('How soon will you decide?', [['Researching', 1], ['This month', 4], ['This week', 5]])], kw: ['software', 'automation', 'alternative', 'app'],
   },
   course: {
-    label: 'Online course / creator', icon: '🎓', aud: 'beginners who want to learn', out: 'master the skill and get real results fast', mech: 'a step-by-step video course with templates', price: 297, offer: 'The Complete Course',
+    label: 'Online course / creator', icon: 'book', aud: 'beginners who want to learn', out: 'master the skill and get real results fast', mech: 'a step-by-step video course with templates', price: 297, offer: 'The Complete Course',
     pains: ['scattered free content', 'not knowing where to start', 'quitting halfway', 'no feedback'], desires: ['a clear path', 'quick wins', 'a community', 'real proof of progress'],
     objections: ['"I can find it free on YouTube."', '"I won’t finish it."', '"Is it for beginners?"'], proof: 'Show student results, projects and completion rates.',
     magnet: { name: 'Free Starter Guide + Mini-Lesson', desc: 'The first win in under 30 minutes.' }, cta: 'Get the Free Guide', hook: 'You don’t need more content. You need a path.',
@@ -71,7 +71,7 @@ export const NICHES = {
     qs: [Q('Your experience level?', [['Total beginner', 3], ['Some experience', 3], ['Advanced', 2]]), Q('How soon do you want to start?', [['Today', 5], ['This month', 3], ['Later', 1]])], kw: ['course', 'learn', 'tutorial', 'masterclass'],
   },
   realestate: {
-    label: 'Real estate', icon: '🏠', aud: 'buyers and sellers in your market', out: 'buy or sell with confidence and the best possible price', mech: 'a local, data-driven approach', price: 0, offer: 'Free Home Valuation',
+    label: 'Real estate', icon: 'home', aud: 'buyers and sellers in your market', out: 'buy or sell with confidence and the best possible price', mech: 'a local, data-driven approach', price: 0, offer: 'Free Home Valuation',
     pains: ['not knowing what a home is worth', 'confusing process', 'agents who disappear', 'missing out on listings'], desires: ['top-dollar sale', 'a smooth process', 'first look at new listings', 'honest advice'],
     objections: ['"Why use an agent?"', '"What are the fees?"', '"Is now the right time?"'], proof: 'Show recent sales, days-on-market and reviews.',
     magnet: { name: 'Free Home Valuation', desc: 'A real market-based estimate within 24 hours.' }, cta: 'Get My Home Value', hook: 'Find out what your home would sell for today.',
@@ -80,7 +80,7 @@ export const NICHES = {
     qs: [Q('Are you buying or selling?', [['Selling', 5], ['Buying', 4], ['Both', 5], ['Just curious', 1]]), Q('Timeline?', [['0–3 months', 5], ['3–6 months', 3], ['6+ months', 1]])], kw: ['homes for sale', 'home value', 'real estate agent'],
   },
   fitness: {
-    label: 'Fitness / health coaching', icon: '💪', aud: 'busy people who want to get in shape', out: 'lose fat, build strength and keep it off', mech: 'a simple plan that fits real life', price: 197, offer: '12-Week Transformation',
+    label: 'Fitness / health coaching', icon: 'flame', aud: 'busy people who want to get in shape', out: 'lose fat, build strength and keep it off', mech: 'a simple plan that fits real life', price: 197, offer: '12-Week Transformation',
     pains: ['starting over every Monday', 'no time', 'confusing advice', 'no accountability'], desires: ['visible progress', 'more energy', 'a plan that fits their schedule', 'accountability'],
     objections: ['"I’ve tried everything."', '"I don’t have time."', '"I hate the gym."'], proof: 'Show before/after (with consent) and the timeframe and habits — avoid unrealistic claims.',
     magnet: { name: 'Free 7-Day Kickstart Plan', desc: 'Workouts and meal framework to start this week.' }, cta: 'Get the Free Plan', hook: 'No more starting over on Monday.',
@@ -89,7 +89,7 @@ export const NICHES = {
     qs: [Q('Main goal?', [['Lose fat', 3], ['Build muscle', 3], ['General health', 2]]), Q('Ready to start?', [['This week', 5], ['This month', 3], ['Just looking', 1]])], kw: ['workout plan', 'weight loss', 'personal trainer'],
   },
   custom: {
-    label: 'Something else', icon: '✨', aud: 'your ideal customers', out: 'get the result they’re looking for', mech: 'a clear, proven process', price: 497, offer: 'Signature Offer',
+    label: 'Something else', icon: 'sparkles', aud: 'your ideal customers', out: 'get the result they’re looking for', mech: 'a clear, proven process', price: 497, offer: 'Signature Offer',
     pains: ['not knowing where to start', 'wasting time and money', 'inconsistent results', 'no clear plan'], desires: ['a clear path', 'faster results', 'confidence', 'support'],
     objections: ['"Will it work for me?"', '"Is it worth it?"', '"What if it doesn’t work?"'], proof: 'Collect 3–5 specific customer results with names, numbers and timeframes.',
     magnet: { name: 'The Free Starter Guide', desc: 'The first steps to get going — in plain language.' }, cta: 'Get Started', hook: 'Here’s the simplest way to get the result you want.',
@@ -98,4 +98,4 @@ export const NICHES = {
     qs: [Q('How soon do you want to get started?', [['Just exploring', 1], ['Within a month', 3], ['Right now', 5]]), Q('Have you tried to solve this before?', [['No', 2], ['Yes, it didn’t work', 4]])], kw: ['best', 'how to', 'guide', 'service'],
   },
 };
-export const NICHE_LIST = Object.entries(NICHES).map(([k, v]) => [k, v.icon + ' ' + v.label]);
+export const NICHE_LIST = Object.entries(NICHES).map(([k, v]) => [k, v.label]);

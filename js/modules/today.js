@@ -2,6 +2,7 @@ import { $, $$, on, ic } from '../core/dom.js';
 import { db, mutate, log } from '../core/store.js';
 import { pageHead, esc, toast, modal, empty, fld, inp, sel, badge, avatar } from '../core/ui.js';
 import { fmt, startOfDay, DAY } from '../core/util.js';
+import { openEmail, openSms, placeCall } from '../engine/comms.js';
 import { dueSteps, completeStep, addTask, contactById, fullName, merge, mailto, smsto, tel } from '../engine/crm.js';
 
 export default function today(root, { query, go }) {
@@ -12,8 +13,8 @@ export default function today(root, { query, go }) {
     const hot = s.contacts.filter(c => c.status === 'lead' && !c.lastContact && !c.dnc).slice(0, 6);
     const total = over.length + tod.length + steps.length + appts.length;
     const taskRow = t => { const c = t.contactId && contactById(t.contactId); return `<div class="row li" style="padding:10px 4px"><input type="checkbox" data-done="${t.id}"><div style="flex:1;min-width:0"><div class="sm"><b>${esc(t.title)}</b></div><div class="xs mut">${c ? `<a href="#/contacts/${c.id}">${esc(fullName(c))}</a> · ` : ''}${fmt.short(t.due)}</div></div>${c?.phone ? `<a class="icb" href="${tel(c.phone)}" title="Call">${ic('phone', 16)}</a>` : ''}</div>`; };
-    root.innerHTML = pageHead('Today', total ? `${total} thing${total > 1 ? 's' : ''} to do. Work top-to-bottom — the order matters.` : 'You’re all caught up. 🎉', `<button class="btn pri" id="nt">${ic('plus', 16)} Add task</button>`) +
-      (!total && !later.length && !hot.length ? empty('check', 'Nothing due today', 'When leads arrive, FORGE queues the next follow-up here automatically. Use the time to launch traffic or improve a page.', `<a class="btn pri" href="#/roadmap">See your next step</a>`) : `<div class="grid g2" style="align-items:start"><div class="col">
+    root.innerHTML = pageHead('Today', total ? `${total} thing${total > 1 ? 's' : ''} to do. Work top-to-bottom — the order matters.` : 'You’re all caught up.', `<button class="btn pri" id="nt">${ic('plus', 16)} Add task</button>`) +
+      (!total && !later.length && !hot.length ? empty('check', 'Nothing due today', 'When leads arrive, PILOT queues the next follow-up here automatically. Use the time to launch traffic or improve a page.', `<a class="btn pri" href="#/roadmap">See your next step</a>`) : `<div class="grid g2" style="align-items:start"><div class="col">
       ${hot.length ? `<div class="card"><div class="card-h"><h3>${ic('bolt', 16)} Speed to lead</h3><span class="badge warn">${hot.length} never contacted</span></div><div class="card-b" style="padding-top:4px">${hot.map(c => `<div class="row li" style="padding:10px 4px">${avatar(fullName(c))}<div style="flex:1;min-width:0"><b class="sm ell">${esc(fullName(c))}</b><div class="xs mut">${fmt.ago(c.created)} · ${esc(c.source)}</div></div>${c.phone ? `<a class="btn sm pri" href="${tel(c.phone)}" data-called="${c.id}">${ic('phone', 14)} Call</a>` : ''}<a class="btn sm" href="#/contacts/${c.id}">Open</a></div>`).join('')}</div></div>` : ''}
       ${over.length ? `<div class="card"><div class="card-h"><h3 style="color:var(--bad)">Overdue</h3><span class="badge bad">${over.length}</span></div><div class="card-b" style="padding-top:4px">${over.map(taskRow).join('')}</div></div>` : ''}
       <div class="card"><div class="card-h"><h3>Tasks for today</h3><span class="badge">${tod.length}</span></div><div class="card-b" style="padding-top:4px">${tod.map(taskRow).join('') || '<p class="mut sm">Nothing scheduled for today.</p>'}</div></div>
@@ -27,11 +28,11 @@ export default function today(root, { query, go }) {
   };
   draw(); if (query.new) newTask();
   on(root, 'change', '[data-done]', (e, t) => { mutate(s => { const x = s.tasks.find(y => y.id === t.dataset.done); x.done = true; x.doneAt = Date.now(); if (x.contactId) log(x.contactId, 'task', 'Task done: ' + x.title); }); setTimeout(draw, 200); });
-  on(root, 'click', '[data-called]', (e, t) => { mutate(() => { log(t.dataset.called, 'call', 'Call started'); contactById(t.dataset.called).lastContact = Date.now(); }); setTimeout(draw, 500); });
+  on(root, 'click', '[data-called]', (e, t) => { e.preventDefault(); const cc = contactById(t.dataset.called); placeCall({ to: cc.phone, name: fullName(cc), contact: cc }); mutate(() => { log(t.dataset.called, 'call', 'Call started'); contactById(t.dataset.called).lastContact = Date.now(); }); setTimeout(draw, 500); });
   on(root, 'click', '[data-send]', (e, t) => {
     const x = dueSteps().find(d => d.e.id === t.dataset.send); if (!x) return; const { step, c } = x, body = merge(step.body, c), subj = merge(step.subject || '', c);
     if (step.channel === 'sms' ? !c.phone : !c.email) { toast(`${fullName(c)} has no ${step.channel === 'sms' ? 'phone' : 'email'}. Skipped.`, 'err'); completeStep(x.e.id, true); return draw(); }
-    completeStep(x.e.id); location.href = step.channel === 'sms' ? smsto(c.phone, body) : mailto(c.email, subj, body); setTimeout(draw, 300);
+    completeStep(x.e.id); if (step.channel === 'sms') openSms({ to: c.phone, body, name: fullName(c) }); else openEmail({ to: c.email, subject: subj, body }); setTimeout(draw, 300);
   });
   on(root, 'click', '[data-skip]', (e, t) => { completeStep(t.dataset.skip, true); draw(); });
 }

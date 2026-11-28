@@ -1,11 +1,11 @@
-# ⚡ FORGE — the business launch system
+# PILOT — the business launch system
 
 A complete CRM + funnel builder + ad studio + guided launch roadmap that runs **entirely in the browser** and deploys on **GitHub Pages**. No server, no database, no build step. All data is stored locally (IndexedDB) in each user's browser.
 
 Built for turning an idea (e.g. a trading-education business) into a working revenue machine: *offer → pages → funnel → ads → leads → follow-up → calls → sales → optimise.*
 
 ## Deploy (2 minutes)
-1. Upload everything in this folder to the root of your repo (`okmantz/CRM`, or rename it to `forge`).
+1. Upload everything in this folder to the root of your repo (`okmantz/CRM`, or rename it to `pilot`).
 2. **Settings → Pages → Build and deployment → Deploy from a branch → `main` / root → Save.**
 3. Open `https://<you>.github.io/<repo>/`, create an account, and follow the **Launch Roadmap**.
 
@@ -49,3 +49,13 @@ js/data/    niches · page & funnel templates · launch kit · roadmap · playbo
 js/modules/ one file per screen
 ```
 Vanilla ES modules — no framework, no bundler. Edit a file, refresh.
+
+## What's new
+- **Command centers** — keep a separate business (trading, fitness…) in each; switch from the sidebar. AI, GitHub, email and account settings are shared.
+- **Connected accounts** — link Facebook, Instagram, TikTok, YouTube, Reddit, X, LinkedIn, Pinterest and Google Ads. The Ad Studio **Launch** button opens the right Ads Manager with your copy ready, shares to X / LinkedIn / Reddit / Pinterest, and can publish straight to a Facebook Page with a Page token.
+- **Ollama** — run AI locally and free. Settings → Integrations → AI assistant → Ollama. Start Ollama with `OLLAMA_ORIGINS=*` so the browser may call it.
+- **Email, text & calls** — choose Gmail (default), Outlook, Yahoo, Proton or your device's mail app; designed HTML email templates; texts via Messages / WhatsApp / Google Messages; an in-app dial pad with your own number and optional call-bridge webhook.
+- **Eden Studio** — one click from the sidebar (Content) to https://okmantz.github.io/EDEN-VIDEO/.
+
+## License
+Proprietary. Copyright (c) 2026 okmantz. All rights reserved. See [LICENSE](LICENSE). Unauthorized use, copying or access is not permitted.
