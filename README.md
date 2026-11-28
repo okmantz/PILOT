@@ -56,6 +56,17 @@ Vanilla ES modules — no framework, no bundler. Edit a file, refresh.
 - **Ollama** — run AI locally and free. Settings → Integrations → AI assistant → Ollama. Start Ollama with `OLLAMA_ORIGINS=*` so the browser may call it.
 - **Email, text & calls** — choose Gmail (default), Outlook, Yahoo, Proton or your device's mail app; designed HTML email templates; texts via Messages / WhatsApp / Google Messages; an in-app dial pad with your own number and optional call-bridge webhook.
 - **Eden Studio** — one click from the sidebar (Content) to https://okmantz.github.io/EDEN-VIDEO/.
+- **Launch setup** (Settings → Launch setup) — business details, social links, booking link, sender, phone, disclaimer and an optional custom domain, with a readiness meter. Mirrored in the roadmap.
+- **Roadmap v2** — 14 phases and 67 ordered steps from setup to go-live, including filming your VSL, email, text, website and funnel steps. Existing progress is preserved.
+- **Premium email templates** — 26 ready-written emails filled in for your business in seven premium layouts that work in Gmail, Outlook and Apple Mail (Messages → Templates).
+- **Offer ladder** — freebie, entry, core and upsell lanes with ladder math.
+- **Content Library** — upload images and videos, tag them, optionally host them on your site, and use them in ads, pages and emails.
+- **Ad Image Studio** — 11 layouts, 6 sizes, auto-fit type, safe zones, a conversion checklist, variants and one-click export of every size.
+- **Audience & persona presets** — by business type, plus saved ad audiences and a preset picker in campaigns.
+- **SEO studio** (Research → Angles & keywords) — keyword explorer, briefs, on-page checker, site audit, competitor X-ray, schema and sitemap, paid-search helpers and a content plan.
+- **Calendar** — month, week and agenda views with a time grid.
+- **Playbooks** — a readable article view with callouts, steps and next-step buttons.
+- **Emblem avatars** — 20 premium emblems.
 
 ## License
 Proprietary. Copyright (c) 2026 okmantz. All rights reserved. See [LICENSE](LICENSE). Unauthorized use, copying or access is not permitted.

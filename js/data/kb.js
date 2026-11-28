@@ -30,3 +30,6 @@ export const search = (q, n = 3) => {
   const w = String(q).toLowerCase().replace(/[^a-z0-9\s$]/g, ' ').split(/\s+/).filter(x => x.length > 2);
   return KB.map(a => { const hay = (a.title + ' ' + a.tags).toLowerCase(); let sc = 0; w.forEach(t => { if (hay.includes(t)) sc += a.tags.includes(t) ? 3 : 1; if (a.title.toLowerCase().includes(t)) sc += 2; }); return { a, sc }; }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, n).map(x => x.a);
 };
+
+import { KB2 } from "./kb2.js";
+KB.push(...KB2);

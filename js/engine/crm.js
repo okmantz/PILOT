@@ -1,10 +1,10 @@
-import { db, mutate, save, log, track } from '../core/store.js';
+import { db, mutate, save, log, track, coreOffer } from '../core/store.js';
 import { uid, fill, DAY, num } from '../core/util.js';
 
 export const fullName = c => c.name || c.email || c.phone || 'Unknown';
 export const firstName = c => String(c.name || 'there').trim().split(/\s+/)[0];
 export const digits = p => String(p || '').replace(/\D/g, '');
-export const mergeVars = c => { const s = db(); return { first_name: firstName(c), name: c.name || '', email: c.email || '', phone: c.phone || '', company: c.company || '', business: s.brand.name || 'our team', booking_link: s.settings.bookingUrl || '[your booking link]', offer: s.offers[0]?.name || 'our offer', magnet: 'your guide' }; };
+export const mergeVars = c => { const s = db(); return { first_name: firstName(c), name: c.name || '', email: c.email || '', phone: c.phone || '', company: c.company || '', business: s.brand.name || 'our team', booking_link: s.settings.bookingUrl || '[your booking link]', offer: coreOffer(s)?.name || 'our offer', magnet: 'your guide' }; };
 export const merge = (t, c) => fill(t, mergeVars(c));
 export const MERGE_FIELDS = ['first_name', 'name', 'email', 'phone', 'company', 'business', 'booking_link', 'offer'];
 export const stageOf = id => db().stages.find(s => s.id === id) || db().stages[0];
@@ -33,7 +33,7 @@ export function filterContacts(list, f = {}) {
 /* ---------- deals / tasks ---------- */
 export function createDeal(contactId, { title, value, stage = 'new' } = {}) {
   const s = db(), c = contactById(contactId); if (!c) return null;
-  const d = { id: uid('d'), contactId, title: title || (c.name || 'Deal') + ' — ' + (s.offers[0]?.name || 'Opportunity'), value: num(value) || num(s.offers[0]?.price) || num(s.profile.price) || 0, stage, created: Date.now(), closed: null };
+  const d = { id: uid('d'), contactId, title: title || (c.name || 'Deal') + ' — ' + (coreOffer(s)?.name || 'Opportunity'), value: num(value) || num(coreOffer(s)?.price) || num(s.profile.price) || 0, stage, created: Date.now(), closed: null };
   s.deals.unshift(d); log(contactId, 'deal', 'Deal created: ' + d.title); save(); return d;
 }
 export function moveDeal(id, stage) {

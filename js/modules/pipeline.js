@@ -1,5 +1,5 @@
 import { $, $$, on, ic } from '../core/dom.js';
-import { db, mutate } from '../core/store.js';
+import { db, mutate, coreOffer } from '../core/store.js';
 import { pageHead, esc, toast, modal, empty, fld, inp, sel, badge, avatar } from '../core/ui.js';
 import { fmt } from '../core/util.js';
 import { moveDeal, createDeal, contactById, fullName } from '../engine/crm.js';
@@ -14,7 +14,7 @@ export default function pipeline(root, { go }) {
   };
   const newDeal = () => {
     const s = db(); if (!s.contacts.length) { toast('Add a contact first', 'err'); return go('/contacts?new=1'); }
-    const m = modal({ title: 'New deal', body: `<div class="frm" id="df">${fld('Contact', sel('c', s.contacts.slice(0, 300).map(c => [c.id, fullName(c)]), s.contacts[0].id))}${fld('Deal title', inp('title', ''))}<div class="frm c2">${fld('Value ($)', inp('value', s.offers[0]?.price || s.profile.price || 997, 'type="number"'))}${fld('Stage', sel('stage', s.stages.map(x => [x.id, x.name]), 'new'))}</div></div>`, actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Create', cls: 'pri', onClick: () => { const f = Object.fromEntries($$('#df [name]', m.el).map(i => [i.name, i.value])); const d = createDeal(f.c, { title: f.title || undefined, value: f.value, stage: f.stage }); if (d) draw(); } }] });
+    const m = modal({ title: 'New deal', body: `<div class="frm" id="df">${fld('Contact', sel('c', s.contacts.slice(0, 300).map(c => [c.id, fullName(c)]), s.contacts[0].id))}${fld('Deal title', inp('title', ''))}<div class="frm c2">${fld('Value ($)', inp('value', coreOffer(s)?.price || s.profile.price || 997, 'type="number"'))}${fld('Stage', sel('stage', s.stages.map(x => [x.id, x.name]), 'new'))}</div></div>`, actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Create', cls: 'pri', onClick: () => { const f = Object.fromEntries($$('#df [name]', m.el).map(i => [i.name, i.value])); const d = createDeal(f.c, { title: f.title || undefined, value: f.value, stage: f.stage }); if (d) draw(); } }] });
   };
   draw();
   let drag = null;

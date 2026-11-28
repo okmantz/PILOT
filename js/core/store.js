@@ -39,6 +39,7 @@ export const defaultState = () => ({
   contacts: [], deals: [], tasks: [], activities: [], segments: [], pages: [], funnels: [], forms: [], vsls: [], offers: [],
   creatives: [], campaigns: [], swipes: [], competitors: [], personas: [], keywords: [],
   emailCampaigns: [], emailTemplates: [], smsCampaigns: [], sequences: [], enrollments: [], callLists: [], calls: [], appointments: [], automations: [], events: [], outbox: [],
+  library: [], audiences: [], seo: { keywords: [], briefs: [], plan: [] },
   roadmap: { done: {} }, planner: null, coach: { msgs: [] },
   settings: {
     ai: { provider: 'anthropic', key: '', model: 'claude-sonnet-5-5', base: '', ollama: { base: 'http://localhost:11434', model: '' } },
@@ -47,6 +48,8 @@ export const defaultState = () => ({
     pixels: { meta: '', ga4: '', tiktok: '' }, metaToken: '', seenLeads: [],
     comms: { mailApp: 'gmail', smsApp: 'device', callApp: 'device', myPhone: '', country: '1', bridgeUrl: '', fromName: '', signature: '' },
     social: {},
+    business: { email: '', phone: '', website: '', address: '', hours: '' },
+    domain: { name: '', www: false, host: 'github', wrote: false, checkedAt: 0, ok: null, note: '' },
   },
   ui: { theme: 'dark', tourSeen: false, navClosed: {} },
 });
@@ -65,6 +68,8 @@ const wsWrite = (aid, l) => localStorage.setItem('forge.ws.' + aid, JSON.stringi
 const pickShared = s => Object.fromEntries(SHARED.map(k => [k, s.settings[k]]));
 export const db = () => state;
 export const me = () => acct;
+/* The offer everything else is built around (guarantee, price, name in emails & ads). Offers made before tiers existed count as core. */
+export const coreOffer = (st = state) => (st?.offers || []).find(o => !o.tier || o.tier === 'core') || (st?.offers || [])[0];
 export const subscribe = fn => (subs.add(fn), () => subs.delete(fn));
 const persist = debounce(() => { if (state && acct) { kv.set(stateKey(acct.id, wsId), state).catch(e => console.warn('save failed', e)); kv.set('shared:' + acct.id, pickShared(state)).catch(() => { }); } }, 350);
 export function save() { persist(); subs.forEach(f => { try { f(state); } catch (e) { console.error(e); } }); }

@@ -9,7 +9,7 @@ import { dueSteps } from './engine/crm.js';
 /* route table: [pattern, module file, nav id] */
 const R = [
   ['dashboard', 'dashboard', 'dashboard'], ['roadmap', 'roadmap', 'roadmap'], ['learn', 'learn', 'learn'], ['brand', 'brand', 'brand'], ['offers', 'offers', 'offers'],
-  ['sites', 'sites', 'sites'], ['funnels', 'funnels', 'funnels'], ['forms', 'forms', 'forms'], ['vsl', 'vsl', 'vsl'],
+  ['sites', 'sites', 'sites'], ['funnels', 'funnels', 'funnels'], ['forms', 'forms', 'forms'], ['vsl', 'vsl', 'vsl'], ['library', 'library', 'library'],
   ['ads', 'ads', 'ads'], ['research', 'research', 'research'], ['contacts', 'contacts', 'contacts'], ['pipeline', 'pipeline', 'pipeline'], ['today', 'today', 'today'], ['dialer', 'dialer', 'dialer'],
   ['messages', 'messages', 'messages'], ['outreach', 'outreach', 'outreach'], ['calendar', 'calendar', 'calendar'], ['analytics', 'analytics', 'analytics'], ['planner', 'planner', 'planner'], ['automations', 'automations', 'automations'], ['settings', 'settings', 'settings'],
 ];
@@ -18,7 +18,7 @@ export const EDEN_URL = 'https://okmantz.github.io/EDEN-VIDEO/';
 const NAV = [
   ['Start', [['dashboard', 'home', 'Command Center'], ['roadmap', 'flag', 'Launch Roadmap'], ['learn', 'book', 'Playbooks']]],
   ['Build', [['brand', 'palette', 'Brand & Strategy'], ['offers', 'dollar', 'Offers'], ['sites', 'globe', 'Websites'], ['funnels', 'funnel', 'Funnels'], ['forms', 'form', 'Forms & Intake']]],
-  ['Content', [['vsl', 'video', 'VSL Studio'], ['eden', 'film', 'Eden Studio', null, EDEN_URL]]],
+  ['Content', [['library', 'image', 'Content Library'], ['vsl', 'video', 'VSL Studio'], ['eden', 'film', 'Eden Studio', null, EDEN_URL]]],
   ['Traffic', [['ads', 'megaphone', 'Ad Studio'], ['research', 'search', 'Research'], ['outreach', 'send', 'Outreach']]],
   ['Sell', [['today', 'bell', 'Today', 'tasks'], ['contacts', 'users', 'Contacts', 'contacts'], ['pipeline', 'kanban', 'Pipeline'], ['dialer', 'phone', 'Dialer'], ['messages', 'mail', 'Email & SMS'], ['calendar', 'calendar', 'Calendar']]],
   ['Grow', [['analytics', 'chart', 'Analytics'], ['planner', 'target', 'Goal Planner'], ['automations', 'repeat', 'Automations']]],
@@ -137,7 +137,7 @@ function onMsg(e) {
 
 /* ---------- command palette & quick add ---------- */
 function openCmd() {
-  const s = db(), items = [...NAV.flatMap(([, it]) => it.map(([id, i, l, , ext]) => ({ t: l, i, r: `/${id}`, k: ext ? 'Open' : 'Go to', ext }))), { t: 'Integrations', i: 'link', r: '/settings/integrations', k: 'Settings' }, { t: 'Connected accounts (Facebook, Instagram, TikTok…)', i: 'link', r: '/settings/accounts', k: 'Settings' }, { t: 'Email, text & calling apps', i: 'phone', r: '/settings/calling', k: 'Settings' }, { t: 'Command centers', i: 'layers', r: '/settings/workspaces', k: 'Settings' }, { t: 'Profile picture', i: 'user', r: '/settings/account', k: 'Settings' }, { t: 'Backup / export data', i: 'download', r: '/settings/data', k: 'Settings' }, { t: 'New contact', i: 'plus', r: '/contacts?new=1', k: 'Create' }, { t: 'New page', i: 'plus', r: '/sites?new=1', k: 'Create' }, { t: 'New funnel', i: 'plus', r: '/funnels?new=1', k: 'Create' }, { t: 'New ad creative', i: 'plus', r: '/ads?new=1', k: 'Create' },
+  const s = db(), items = [...NAV.flatMap(([, it]) => it.map(([id, i, l, , ext]) => ({ t: l, i, r: `/${id}`, k: ext ? 'Open' : 'Go to', ext }))), { t: 'Launch setup (social links, Calendly, domain)', i: 'settings', r: '/settings/setup', k: 'Settings' }, { t: 'Connect a custom domain', i: 'globe', r: '/settings/setup?focus=dom', k: 'Settings' }, { t: 'Premium email templates', i: 'mail', r: '/messages/templates', k: 'Email' }, { t: 'SEO tool: keywords, briefs, page audit', i: 'search', r: '/research/keywords', k: 'Research' }, { t: 'Audience & persona presets', i: 'users', r: '/research/audience', k: 'Research' }, { t: 'Offer ladder', i: 'dollar', r: '/offers', k: 'Offers' }, { t: 'Ad image maker', i: 'image', r: '/ads?tab=images', k: 'Ads' }, { t: 'Integrations', i: 'link', r: '/settings/integrations', k: 'Settings' }, { t: 'Connected accounts (Facebook, Instagram, TikTok…)', i: 'link', r: '/settings/accounts', k: 'Settings' }, { t: 'Email, text & calling apps', i: 'phone', r: '/settings/calling', k: 'Settings' }, { t: 'Command centers', i: 'layers', r: '/settings/workspaces', k: 'Settings' }, { t: 'Profile picture', i: 'user', r: '/settings/account', k: 'Settings' }, { t: 'Backup / export data', i: 'download', r: '/settings/data', k: 'Settings' }, { t: 'New contact', i: 'plus', r: '/contacts?new=1', k: 'Create' }, { t: 'New page', i: 'plus', r: '/sites?new=1', k: 'Create' }, { t: 'New funnel', i: 'plus', r: '/funnels?new=1', k: 'Create' }, { t: 'New ad creative', i: 'plus', r: '/ads?new=1', k: 'Create' },
   ...s.contacts.slice(0, 400).map(c => ({ t: c.name || c.email, i: 'user', r: `/contacts/${c.id}`, k: 'Contact', sub: c.email })), ...s.pages.map(p => ({ t: p.name, i: 'globe', r: `/sites/${p.id}`, k: 'Page' })), ...s.funnels.map(f => ({ t: f.name, i: 'funnel', r: `/funnels/${f.id}`, k: 'Funnel' }))];
   const m = html(`<div class="mdl-back"><div class="cmd"><input placeholder="Search pages, contacts, tools…" autofocus><div class="res"></div></div></div>`); document.body.appendChild(m);
   const inp = $('input', m), res = $('.res', m); let sel = 0, list = [];

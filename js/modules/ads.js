@@ -1,5 +1,9 @@
 import { $, $$, html, on, ic } from '../core/dom.js';
-import { db, mutate } from '../core/store.js';
+import { db, mutate, coreOffer } from '../core/store.js';
+import { openAdStudio } from './adstudio.js';
+import { pickAsset } from './library.js';
+import { audienceOptions, audienceFromOption } from './audiences.js';
+import { makeImage } from '../engine/adimage.js';
 import { pageHead, esc, toast, modal, empty, confirmBox, promptBox, fld, inp, txa, sel, tabsBar, badge, help, pickFile, menu } from '../core/ui.js';
 import { uid, fmt, num, resizeImage, copy, download, isDark } from '../core/util.js';
 import { kitVars, hooks } from '../data/kit.js';
@@ -33,29 +37,6 @@ const storyAd = (c, b) => `<div class="adp-story"><div class="adp-sbg">${c.image
 const googleAd = (c, b) => `<div class="adp g"><div class="row" style="gap:6px"><b style="font-size:12px">Sponsored</b><span class="xs">·</span><span class="xs">${esc((c.url || 'www.yourwebsite.com').replace(/^https?:\/\//, ''))}</span></div><div style="color:#8ab4f8;font-size:19px;margin:4px 0;line-height:1.25">${esc(c.headline || 'Your headline')} | ${esc(b.name || 'Your Brand')}</div><div class="sm" style="color:#bdc1c6">${esc((c.primary || 'Your description appears here.').replace(/\n+/g, ' ').slice(0, 150))}</div></div>`;
 export const adPreview = (c, b) => c.platform === 'google' ? googleAd(c, b) : c.platform === 'story' ? storyAd(c, b) : fbAd(c, b, c.platform === 'instagram');
 
-/* canvas image maker */
-function makeImage({ w, h, headline, sub, cta, style, img, brand }) {
-  return new Promise(res => {
-    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
-    const draw = bg => {
-      if (bg) { const r = Math.max(w / bg.width, h / bg.height); g.drawImage(bg, (w - bg.width * r) / 2, (h - bg.height * r) / 2, bg.width * r, bg.height * r); g.fillStyle = 'rgba(8,10,16,.62)'; g.fillRect(0, 0, w, h); }
-      else if (style === 'light') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, h, w, 0); gr.addColorStop(0, brand.color + '33'); gr.addColorStop(1, brand.accent + '33'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
-      else if (style === 'dark') { g.fillStyle = '#0a0c11'; g.fillRect(0, 0, w, h); const rg = g.createRadialGradient(w * .85, h * .1, 10, w * .85, h * .1, w * .8); rg.addColorStop(0, brand.color + 'aa'); rg.addColorStop(1, 'transparent'); g.fillStyle = rg; g.fillRect(0, 0, w, h); }
-      else { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, brand.color); gr.addColorStop(1, brand.accent); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
-      const ink = bg || style !== 'light' ? '#fff' : '#0f172a', pad = w * .08, f = brand.font === 'System' ? 'sans-serif' : brand.font + ',sans-serif';
-      g.fillStyle = ink; g.textBaseline = 'top'; let fs = w * (headline.length > 60 ? .066 : .082); g.font = `800 ${fs}px ${f}`;
-      const wrap = (t, mw) => { const ws = t.split(/\s+/), ls = []; let l = ''; ws.forEach(x => { const n = l ? l + ' ' + x : x; if (g.measureText(n).width > mw && l) { ls.push(l); l = x; } else l = n; }); if (l) ls.push(l); return ls; };
-      let ls = wrap(headline, w - pad * 2); const lh = fs * 1.08, totalH = ls.length * lh; let y = Math.max(pad * 1.4, (h - totalH) / 2 - h * .06);
-      ls.forEach(l => { g.fillText(l, pad, y); y += lh; });
-      if (sub) { g.globalAlpha = .85; g.font = `500 ${w * .036}px ${f}`; wrap(sub, w - pad * 2).slice(0, 3).forEach(l => { g.fillText(l, pad, y + fs * .3); y += w * .045; }); g.globalAlpha = 1; }
-      if (cta) { g.font = `700 ${w * .034}px ${f}`; const tw = g.measureText(cta).width + w * .07, bh = w * .08, by = h - pad * 1.5 - bh; g.fillStyle = bg || style !== 'light' ? '#fff' : brand.color; g.beginPath(); g.roundRect ? g.roundRect(pad, by, tw, bh, bh / 2) : g.rect(pad, by, tw, bh); g.fill(); g.fillStyle = bg || style !== 'light' ? '#0f172a' : '#fff'; g.fillText(cta, pad + w * .035, by + bh * .27); }
-      if (brand.name) { g.fillStyle = ink; g.globalAlpha = .75; g.font = `700 ${w * .03}px ${f}`; g.textAlign = 'right'; g.fillText(brand.name.toUpperCase(), w - pad, h - pad * 1.5 - w * .01); g.textAlign = 'left'; g.globalAlpha = 1; }
-      res(cv.toDataURL('image/jpeg', .9));
-    };
-    if (img) { const im = new Image(); im.onload = () => draw(im); im.onerror = () => draw(null); im.src = img; } else draw(null);
-  });
-}
-
 /* Premium ad templates: proven structures with copy + a designed image generated from your brand. */
 const AD_TEMPLATES = [
   { id: 'pas', name: 'Problem → Agitate → Solve', best: 'Cold traffic', style: 'dark', cta: 'Learn More', build: k => ({ headline: `Still dealing with ${k.pains[0]}?`, desc: k.biz, sub: `There is a faster way to ${k.out}.`, primary: `Still dealing with ${k.pains[0]}?\n\nMost ${k.aud} lose months to it because nobody shows them ${k.mech}.\n\nHere is what changes when you have a real system:\n• Clear next step every day\n• Less guesswork, faster progress\n• ${k.guarantee}\n\nSee how it works below.` }) },
@@ -67,15 +48,8 @@ const AD_TEMPLATES = [
   { id: 'listicle', name: '3 mistakes list', best: 'Education-led', style: 'dark', cta: 'Learn More', build: k => ({ headline: `3 mistakes ${k.aud} make`, desc: 'And how to fix each one', sub: 'Number 2 surprises most people.', primary: `3 mistakes ${k.aud} make when trying to ${k.out}:\n\n1. [Mistake one]\n2. [Mistake two]\n3. [Mistake three]\n\nThe good news: each one is easy to fix once you see it. Tap for the full breakdown.` }) },
   { id: 'story', name: 'Founder story', best: 'Trust building', style: 'light', cta: 'Learn More', build: k => ({ headline: `Why I built ${k.biz}`, desc: k.biz, sub: 'The short version.', primary: `I used to struggle with ${k.pains[0]} too.\n\n[One honest sentence about what you tried.]\n\nThen I found ${k.mech} — and everything changed.\n\nNow I help ${k.aud} do the same. If that sounds like you, start here.` }) },
 ];
-function imageMaker(c, onUse) {
-  const b = db().brand, D = { size: '1080x1080', style: 'brand', headline: c.headline || 'Your headline here', sub: '', cta: c.cta || 'Learn More', img: '' }; let url = '';
-  const m = modal({ title: 'Ad image maker', size: 'xl', body: `<div class="grid g2"><div class="frm" id="im">${fld('Headline on image', inp('headline', D.headline))}${fld('Supporting line', inp('sub', ''))}${fld('Button text', inp('cta', D.cta))}<div class="frm c2">${fld('Size', sel('size', [['1080x1080', 'Square 1080×1080'], ['1080x1350', 'Portrait 1080×1350'], ['1080x1920', 'Story 1080×1920'], ['1200x628', 'Landscape 1200×628']], D.size))}${fld('Style', sel('style', [['brand', 'Brand gradient'], ['dark', 'Dark'], ['light', 'Light']], D.style))}</div><button class="btn sm" id="bgup">${ic('image', 14)} Use a photo background</button></div><div class="tc"><img id="imp" style="max-width:100%;max-height:60vh;border-radius:12px;border:1px solid var(--line)"></div></div>`, actions: [{ label: 'Download', cls: 'ghost', onClick: () => { if (url) download('ad.jpg', fetchBlob(url)); return false; } }, { label: 'Use as ad image', cls: 'pri', onClick: () => { onUse(url); } }] });
-  const fetchBlob = d => { const [h, b64] = d.split(','), bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
-  const render = async () => { const [w, h] = D.size.split('x').map(Number); url = await makeImage({ w, h, ...D, brand: b }); $('#imp', m.el).src = url; };
-  on(m.el, 'input', '#im [name]', (e, t) => { D[t.name] = t.value; clearTimeout(render.t); render.t = setTimeout(render, 200); });
-  $('#bgup', m.el).onclick = async () => { const f = await pickFile('image/*'); if (f) { D.img = await resizeImage(f, 1600); render(); } };
-  render();
-}
+/* The image maker is now the Ad image studio (modules/adstudio.js, engine/adimage.js). */
+const imageMaker = (c, onUse) => openAdStudio({ headline: c.headline, sub: c.sub, cta: c.cta }, onUse);
 
 
 /* ---------- Launch Center: get this ad live from here ---------- */
@@ -144,7 +118,7 @@ export default function ads(root, { parts, query, go }) {
     <label class="fld"><span>Primary text ${cnt(c.primary || '', 125)}${aiReady() ? `<a href="#" id="aiP" style="float:right;color:var(--brand2)">AI rewrite</a>` : ''}</span><textarea class="inp" name="primary" rows="7">${esc(c.primary)}</textarea><small>First 125 characters show before “See more”.</small></label>
     <div class="frm c2"><label class="fld"><span>Headline ${cnt(c.headline || '', 40)}</span><input class="inp" name="headline" value="${esc(c.headline)}"></label><label class="fld"><span>Description ${cnt(c.desc || '', 30)}</span><input class="inp" name="desc" value="${esc(c.desc)}"></label></div>
     <div class="frm c2">${fld('Call to action', sel('cta', CTAS, c.cta))}${fld('Destination URL', inp('url', c.url, 'placeholder="https://…"'))}</div>
-    <div class="fld"><span>Image / video thumbnail</span><div class="row wrap">${c.image ? `<img src="${esc(c.image)}" style="width:54px;height:54px;border-radius:10px;object-fit:cover">` : ''}<button class="btn sm" id="upimg">${ic('upload', 14)} Upload</button><button class="btn sm" id="mkimg">${ic('wand', 14)} Make with Image Maker</button>${c.image ? '<button class="btn sm ghost" id="rmimg">Remove</button>' : ''}</div></div></div></div>
+    <div class="fld"><span>Image / video thumbnail</span><div class="row wrap">${c.image ? `<img src="${esc(c.image)}" style="width:54px;height:54px;border-radius:10px;object-fit:cover">` : ''}<button class="btn sm" id="upimg">${ic('upload', 14)} Upload</button><button class="btn sm" id="libimg">${ic('image', 14)} From library</button><button class="btn sm pri" id="mkimg">${ic('wand', 14)} Make with Image Studio</button>${c.image ? '<button class="btn sm ghost" id="rmimg">Remove</button>' : ''}</div></div></div></div>
     <div class="card pad"><div class="row jb mb8"><h3>Hook ideas</h3><button class="btn sm" id="hk">${ic('refresh', 14)} New ideas</button></div><div id="hooks" class="col" style="gap:6px"></div></div></div>
     <div class="col" style="position:sticky;top:76px;align-self:start"><div class="card pad"><div class="row jb mb16"><h3>Preview</h3><div class="seg">${PLATFORMS.map(([k, l]) => `<button data-pv="${k}" class="${pv === k ? 'on' : ''}">${l.split(' ')[0]}</button>`).join('')}</div></div><div id="adpv" style="display:flex;justify-content:center">${adPreview({ ...c, platform: pv }, s.brand)}</div></div>
     <div class="card pad"><h3 class="mb8">Policy check</h3><div id="lint">${L.length ? L.map(x => `<div class="callout ${x.lvl === 'bad' ? 'bad' : 'warn'} mb8"><span>${ic('alert', 16)}</span><div class="sm">${x.msg}</div></div>`).join('') : help('No common policy red-flags found. Always follow the platform’s current policies — this is a helper, not a guarantee of approval.', 'ok')}</div></div></div></div>`;
@@ -154,6 +128,7 @@ export default function ads(root, { parts, query, go }) {
     $('#dup').onclick = () => { const n = { ...c, id: uid('ad'), name: c.name + ' (v2)', created: Date.now() }; mutate(st => st.creatives.push(n)); editor(n.id); toast('Duplicated — change one thing and test'); };
     const refreshHooks = () => { const k = kitVars(), hs = hooks(k).sort(() => Math.random() - .5).slice(0, 5); $('#hooks', root).innerHTML = hs.map(h => `<button class="chip" style="justify-content:flex-start;text-align:left;border-radius:12px" data-hook="${esc(h)}">${esc(h)}</button>`).join(''); }; refreshHooks(); $('#hk').onclick = refreshHooks;
     $('#upimg').onclick = async () => { const f = await pickFile('image/*'); if (f) { const u = await resizeImage(f, 1400); mutate(st => { st.creatives.find(x => x.id === id).image = u; }); editor(id); } };
+    $('#libimg').onclick = async () => { const r = await pickAsset({ kind: 'image', title: 'Choose an ad image' }); if (r) { mutate(st => { st.creatives.find(x => x.id === id).image = r.src; }); editor(id); } };
     $('#mkimg').onclick = () => imageMaker(c, u => { mutate(st => { st.creatives.find(x => x.id === id).image = u; }); editor(id); });
     const r = $('#rmimg'); if (r) r.onclick = () => { mutate(st => { st.creatives.find(x => x.id === id).image = ''; }); editor(id); };
     const ap = $('#aiP'); if (ap) ap.onclick = async e => { e.preventDefault(); ap.textContent = '…'; try { const t = await ai('Rewrite this ad primary text to hook harder in the first line, stay compliant (no income guarantees, no personal-attribute call-outs), and keep line breaks:\n\n' + c.primary, { system: COPY_SYS() }); mutate(st => { st.creatives.find(x => x.id === id).primary = t; }); editor(id); } catch (x) { toast(x.message, 'err'); ap.textContent = 'AI rewrite'; } };
@@ -209,7 +184,7 @@ export default function ads(root, { parts, query, go }) {
     const brand = db().brand; AD_TEMPLATES.forEach(async a => { const d = a.build(k), url = await makeImage({ w: 540, h: 540, headline: d.headline, sub: d.sub, cta: a.cta, style: a.style, img: '', brand: { ...brand, name: brand.name || k.biz } }); const th = $(`[data-th="${a.id}"]`, m.el); if (th) th.innerHTML = `<img src="${url}" alt="">`; });
     on(m.el, 'click', '[data-ad]', async (e, b) => { const id = b.dataset.ad; if (id === 'blank') { m.close(); return blank(); } const a = AD_TEMPLATES.find(x => x.id === id), d = a.build(k); b.disabled = true; const image = await makeImage({ w: 1080, h: 1080, headline: d.headline, sub: d.sub, cta: a.cta, style: a.style, img: '', brand: { ...brand, name: brand.name || k.biz } }); const c = { id: uid('ad'), name: a.name, platform: 'facebook', format: 'feed', angle: a.name, primary: d.primary, headline: d.headline, desc: d.desc, cta: a.cta, image, url: db().pages.find(p => p.published)?.published.url || '', created: Date.now() }; mutate(s => s.creatives.unshift(c)); m.close(); tab = 'c'; editor(c.id); toast('Ad created — edit the [brackets], then launch'); });
   };
-  const newCamp = () => { const s = db(), m = modal({ title: 'Plan a campaign', body: `<div class="frm" id="nc">${fld('Campaign name', inp('name', (s.offers[0]?.name || s.brand.name || 'Offer') + ' — leads'))}<div class="frm c2">${fld('Platform', sel('platform', ['meta', 'google', 'tiktok', 'youtube', 'linkedin', 'x', 'other'], 'meta'))}${fld('Daily budget ($)', inp('daily', 50, 'type="number"'))}</div>${fld('Objective', sel('objective', ['Leads', 'Sales', 'Traffic', 'Awareness', 'Calls'], 'Leads'))}${fld('Funnel it sends traffic to', sel('funnelId', [['', 'Choose later'], ...s.funnels.map(f => [f.id, f.name])], s.funnels[0]?.id || ''))}${fld('Audience notes', txa('audience', '', 2, 'placeholder="Interests, lookalikes, locations, age range…"'))}</div>`, actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Create', cls: 'pri', onClick: () => { const f = Object.fromEntries($$('#nc [name]', m.el).map(i => [i.name, i.type === 'number' ? +i.value : i.value])); const c = { id: uid('cp'), ...f, status: 'planned', entries: [], created: Date.now() }; mutate(st => st.campaigns.unshift(c)); tab = 'campaigns'; campDetail(c.id); } }] }); };
+  const newCamp = () => { const s = db(), m = modal({ title: 'Plan a campaign', body: `<div class="frm" id="nc">${fld('Campaign name', inp('name', (coreOffer(s)?.name || s.brand.name || 'Offer') + ' — leads'))}<div class="frm c2">${fld('Platform', sel('platform', ['meta', 'google', 'tiktok', 'youtube', 'linkedin', 'x', 'other'], 'meta'))}${fld('Daily budget ($)', inp('daily', 50, 'type="number"'))}</div>${fld('Objective', sel('objective', ['Leads', 'Sales', 'Traffic', 'Awareness', 'Calls'], 'Leads'))}${fld('Funnel it sends traffic to', sel('funnelId', [['', 'Choose later'], ...s.funnels.map(f => [f.id, f.name])], s.funnels[0]?.id || ''))}${fld('Audience preset', sel('preset', audienceOptions(), ''), 'Pick one to fill the notes below, then edit.')}${fld('Audience notes', txa('audience', '', 4, 'placeholder="Interests, lookalikes, locations, age range…"'))}</div>`, actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Create', cls: 'pri', onClick: () => { const f = Object.fromEntries($$('#nc [name]', m.el).filter(i => i.name !== 'preset').map(i => [i.name, i.type === 'number' ? +i.value : i.value])); const c = { id: uid('cp'), ...f, status: 'planned', entries: [], created: Date.now() }; mutate(st => st.campaigns.unshift(c)); tab = 'campaigns'; campDetail(c.id); } }] }); on(m.el, 'change', '[name=preset]', (e, t) => { const v = audienceFromOption(t.value); if (v) $('#nc [name=audience]', m.el).value = v; }); };
   render();
   on(root, 'click', '[data-tab]', (e, t) => { tab = t.dataset.tab; camp = null; cid = null; history.replaceState(null, '', '#/ads/' + (tab === 'creatives' ? '' : tab)); render(); });
   on(root, 'click', '#newc', newCreative); on(root, 'click', '#newcp', newCamp);
@@ -234,4 +209,5 @@ export default function ads(root, { parts, query, go }) {
   });
   on(root, 'click', '[data-rme]', (e, t) => { mutate(st => { const c = st.campaigns.find(x => x.id === camp); c.entries = c.entries.filter(x => x.id !== t.dataset.rme); }); campDetail(camp); });
   if (query.new) newCreative();
+  if (query.tab === 'images') openAdStudio({}, null);
 }

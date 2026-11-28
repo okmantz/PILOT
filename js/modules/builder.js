@@ -6,6 +6,7 @@ import { BLOCKS, BLOCK_CATS, newBlock, renderBlock } from '../engine/blocks.js';
 import { renderBody, renderDoc, pageCSS, editorDoc } from '../engine/render.js';
 import { ai, aiReady, COPY_SYS } from '../core/ai.js';
 import { exportPage, publishPage } from './publish.js';
+import { pickAsset } from './library.js';
 
 const get = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const set = (o, path, v) => { const ks = path.split('.'), last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; };
@@ -49,7 +50,7 @@ export default function builder(root, id, { go }) {
     if (f.t === 'bool') return `<label class="row jb"><span class="sm b">${f.l}</span><span class="switch"><input type="checkbox" ${n} data-bool ${v ? 'checked' : ''}><i></i></span></label>`;
     if (f.t === 'select') return `<label class="fld"><span>${f.l}</span><select class="inp" ${n}>${f.o.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${String(a) === String(v) ? 'selected' : ''}>${esc(b)}</option>`; }).join('')}</select></label>`;
     if (f.t === 'forms') return `<label class="fld"><span>${f.l}</span><select class="inp" ${n}><option value="">Default / first form</option>${db().forms.map(x => `<option value="${x.id}" ${x.id === v ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><small><a href="#/forms" style="color:var(--brand2)">Manage forms →</a></small></label>`;
-    if (f.t === 'img') return `<div class="fld"><span>${f.l}</span><div class="row">${v ? `<img src="${esc(v)}" style="width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">` : ''}<button class="btn sm" data-up="${path}">${ic('upload', 14)} Upload</button>${v ? `<button class="btn sm ghost" data-clr="${path}">Clear</button>` : ''}</div><input class="inp mt8" ${n} value="${esc(String(v).startsWith('data:') ? '' : v)}" placeholder="…or paste an image URL"></div>`;
+    if (f.t === 'img') return `<div class="fld"><span>${f.l}</span><div class="row">${v ? `<img src="${esc(v)}" style="width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">` : ''}<button class="btn sm" data-up="${path}">${ic('upload', 14)} Upload</button><button class="btn sm" data-lib="${path}">${ic('image', 14)} Library</button>${v ? `<button class="btn sm ghost" data-clr="${path}">Clear</button>` : ''}</div><input class="inp mt8" ${n} value="${esc(String(v).startsWith('data:') ? '' : v)}" placeholder="…or paste an image URL"></div>`;
     if (f.t === 'list') return `<div class="fld"><span>${f.l}</span><div class="col" style="gap:8px">${(v || []).map((it, i) => `<div class="lst-i" data-li="${path}.${i}"><div class="row jb"><b class="sm ell">${esc(it[f.label] || f.l + ' ' + (i + 1))}</b><span class="row" style="gap:0"><button class="icb" data-mv="${path}.${i}.-1" style="width:28px;height:28px">${ic('arrowU', 14)}</button><button class="icb" data-mv="${path}.${i}.1" style="width:28px;height:28px">${ic('arrowD', 14)}</button><button class="icb" data-rm="${path}.${i}" style="width:28px;height:28px">${ic('trash', 14)}</button></span></div>${f.f.map(sf => fieldUI(sf, it[sf.k], `${path}.${i}.${sf.k}`)).join('')}</div>`).join('')}<button class="btn sm" data-ladd="${path}">${ic('plus', 14)} Add</button></div></div>`;
     return '';
   };
@@ -97,6 +98,7 @@ export default function builder(root, id, { go }) {
   on(R, 'input', '[data-p]', (e, t) => { const v = t.dataset.bool !== undefined ? t.checked : t.dataset.num !== undefined ? +t.value : t.value; setProp(t.dataset.p, v); dirty(); snap(); rerenderBlock(selId); if (['bg', 'pad'].includes(t.dataset.p)) { } });
   on(R, 'change', '[data-p]', (e, t) => { if (t.tagName === 'SELECT' || t.type === 'checkbox') { drawR(); } });
   on(R, 'click', '[data-up]', async (e, t) => { const f = await pickFile('image/*'); if (!f) return; const url = await resizeImage(f, 1400); setProp(t.dataset.up, url); commit(false); rerenderBlock(selId); drawR(); });
+  on(R, 'click', '[data-lib]', async (e, t) => { const r = await pickAsset({ kind: 'image', title: 'Choose an image' }); if (!r) return; setProp(t.dataset.lib, r.src); commit(false); rerenderBlock(selId); drawR(); });
   on(R, 'click', '[data-clr]', (e, t) => { setProp(t.dataset.clr, ''); commit(false); rerenderBlock(selId); drawR(); });
   on(R, 'click', '[data-ladd]', (e, t) => { const b = blk(selId), path = t.dataset.ladd, def = BLOCKS[b.type].fields.find(f => f.k === path)?.add || {}; mutate(() => { get(b.p, path).push(JSON.parse(JSON.stringify(def))); }); commit(false); rerenderBlock(selId); drawR(); });
   on(R, 'click', '[data-rm]', (e, t) => { const b = blk(selId), ks = t.dataset.rm.split('.'), i = +ks.pop(); mutate(() => get(b.p, ks.join('.')).splice(i, 1)); commit(false); rerenderBlock(selId); drawR(); });

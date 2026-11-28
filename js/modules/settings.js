@@ -10,6 +10,7 @@ import { download, copy, readFile, resizeImage } from '../core/util.js';
 import { handleSubmission } from '../engine/crm.js';
 import { loadDemo } from '../data/demo.js';
 import { ai } from '../core/ai.js';
+import { setupHtml, bindSetup } from './setup.js';
 
 export const APPS_SCRIPT = `// PILOT lead inbox — paste into script.google.com, then Deploy → New deployment → Web app
 // Execute as: Me · Who has access: Anyone
@@ -41,9 +42,9 @@ const aiCard = card => {
   return card('AI assistant (optional)', 'Let the Coach and copy tools write with AI — use Claude, any OpenAI-compatible API, or a free local model with Ollama. Without AI, everything still works with built-in playbooks and templates.', `<div class="frm mb16" id="aip">${head}</div>${body}<button class="btn mt16" id="tai">Test connection</button>`, prov === 'ollama' ? !!o.model : !!c.key);
 };
 
-export default function settings(root, { parts, go }) {
+export default function settings(root, { parts, go, query }) {
   let tab = parts[0] || 'account';
-  const TABS = [{ id: 'account', label: 'Account', icon: 'user' }, { id: 'accounts', label: 'Connected accounts', icon: 'link' }, { id: 'calling', label: 'Email, text & calls', icon: 'phone' }, { id: 'workspaces', label: 'Command centers', icon: 'layers' }, { id: 'integrations', label: 'Integrations', icon: 'plug' }, { id: 'data', label: 'Data & backup', icon: 'database' }];
+  const TABS = [{ id: 'setup', label: 'Launch setup', icon: 'rocket' }, { id: 'account', label: 'Account', icon: 'user' }, { id: 'accounts', label: 'Connected accounts', icon: 'link' }, { id: 'calling', label: 'Email, text & calls', icon: 'phone' }, { id: 'workspaces', label: 'Command centers', icon: 'layers' }, { id: 'integrations', label: 'Integrations', icon: 'plug' }, { id: 'data', label: 'Data & backup', icon: 'database' }];
   const shell = b => { root.innerHTML = pageHead('Settings', 'Your account, connections and data. Everything is stored in this browser — nothing is sent to any PILOT server.') + tabsBar(TABS, tab) + b; };
   const S = () => db().settings;
   const saveOnInput = (box, apply) => on(box, 'input', '[name]', (e, t) => { mutate(s => apply(s, t.name, t.type === 'checkbox' ? t.checked : t.value.trim())); });
@@ -124,7 +125,7 @@ export default function settings(root, { parts, go }) {
   /* ---- data ---- */
   const data = () => {
     const s = db(), size = Math.round(JSON.stringify(s).length / 1024);
-    shell(`<div class="grid g2" style="align-items:start"><div class="card pad"><h3 class="mb8">Backup & restore</h3><p class="sm mut mb16">All your data lives in this browser (${size} KB). Download a backup regularly — clearing browser data deletes it. Backups also move your account to another device.</p><div class="row wrap"><button class="btn pri" id="ex">${ic('download', 16)} Download backup</button><button class="btn" id="im">${ic('upload', 16)} Restore from backup</button></div>${help('Auto-backup tip: save the file to a cloud-synced folder (iCloud/Drive/Dropbox).')}</div>
+    shell(`<div class="grid g2" style="align-items:start"><div class="card pad"><h3 class="mb8">Backup & restore</h3><p class="sm mut mb16">All your data lives in this browser (${size} KB). Download a backup regularly — clearing browser data deletes it. Backups also move your account to another device.</p><div class="seo-note mb16"><b>Content Library files</b> (images and videos) are stored in this browser only and are not in this backup. Open Content Library and use Download ZIP to keep a copy.</div><div class="row wrap"><button class="btn pri" id="ex">${ic('download', 16)} Download backup</button><button class="btn" id="im">${ic('upload', 16)} Restore from backup</button></div>${help('Auto-backup tip: save the file to a cloud-synced folder (iCloud/Drive/Dropbox).')}</div>
     <div class="col"><div class="card pad"><h3 class="mb8">Sample data</h3><p class="sm mut mb16">Load a realistic trading-education business (contacts, deals, ads, stats) to explore every screen. Only available when your account is empty-ish.</p><button class="btn" id="demo">${ic('sparkles', 16)} Load demo data</button></div>
     <div class="card pad"><h3 class="mb8" style="color:var(--bad)">Danger zone</h3><div class="row wrap"><button class="btn danger" id="rs">Erase all data in this account</button><button class="btn danger" id="del">Delete account</button></div></div></div></div>`);
     $('#ex').onclick = () => { download(`pilot-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData(), 'application/json'); toast('Backup downloaded'); };
@@ -133,7 +134,13 @@ export default function settings(root, { parts, go }) {
     $('#rs').onclick = async () => { if (await confirmBox('Erase ALL data (contacts, pages, everything) in this account? Download a backup first.', { yes: 'Erase everything' })) { resetData(); location.hash = '#/onboarding'; location.reload(); } };
     $('#del').onclick = async () => { if (await confirmBox('Permanently delete this account and its data from this browser?', { yes: 'Delete account' })) { const id = JSON.parse(localStorage.getItem('forge.accts') || '[]').find(a => a.email === me().email)?.id; auth.logout(); if (id) await auth.remove(id); location.hash = ''; location.reload(); } };
   };
-  const render = () => ({ account, accounts, calling, workspaces: wsTab, integrations: integ, integ, data }[tab] || account)();
+  /* ---- launch setup (business details, socials, booking, sender, domain) ---- */
+  const setup = () => {
+    shell(`<div id="setup-root">${setupHtml()}</div>`);
+    const box = $('#setup-root'); bindSetup(box, setup);
+    const f = query && query.focus; if (f) { const el = document.getElementById(f.startsWith('sec-') ? f : 'sec-' + f) || document.getElementById(f); if (el) setTimeout(() => { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); }, 150); }
+  };
+  const render = () => ({ setup, account, accounts, calling, workspaces: wsTab, integrations: integ, integ, data }[tab] || account)();
   render();
   on(root, 'click', '[data-sw]', async (e, t) => { await switchWorkspace(t.dataset.sw); window.pilotRemount(); });
   on(root, 'click', '[data-rn]', async (e, t) => { const w = workspaces().find(x => x.id === t.dataset.rn), n = await promptBox('Rename command center', w.name, { label: 'Name', yes: 'Save' }); if (n) { renameWorkspace(w.id, n); window.pilotRemount(); location.hash = '#/settings/workspaces'; } });

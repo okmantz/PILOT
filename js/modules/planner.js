@@ -1,5 +1,5 @@
 import { $, $$, on, ic } from '../core/dom.js';
-import { db, mutate } from '../core/store.js';
+import { db, mutate, coreOffer } from '../core/store.js';
 import { pageHead, esc, toast, help, fld, inp } from '../core/ui.js';
 import { fmt, num } from '../core/util.js';
 import { bars } from '../core/charts.js';
@@ -10,7 +10,7 @@ export const plan = p => {
   return { sales, showed, booked, leads, clicks, impr, spend, cpl, cpa, profit, roas: spend ? p.goal / spend : 0, perDay: Math.ceil(leads / 30) };
 };
 export default function planner(root) {
-  const s0 = db(), P = { ...DEF, ...(s0.planner || {}) }; if (!s0.planner) { P.goal = s0.profile.goal || DEF.goal; P.price = s0.offers[0]?.price || s0.profile.price || DEF.price; }
+  const s0 = db(), P = { ...DEF, ...(s0.planner || {}) }; if (!s0.planner) { P.goal = s0.profile.goal || DEF.goal; P.price = coreOffer(s0)?.price || s0.profile.price || DEF.price; }
   const F = [['goal', 'Monthly revenue goal ($)', 'Money you want to bring in each month'], ['price', 'Price per sale ($)', 'Average first-purchase value'], ['close', 'Close rate (% of calls that buy)', 'New sellers: 15–25%. Experienced: 25–40%'], ['show', 'Show rate (% who show up)', 'Typical 55–75%. Reminders help.'], ['book', 'Lead → booked call (%)', 'Application funnels: 10–25%. Opt-in only: 3–8%'], ['lpcr', 'Landing page conversion (%)', 'Opt-in 20–40%, application 8–20%'], ['ctr', 'Ad click-through rate (%)', 'Cold traffic: 0.8–1.5%'], ['cpm', 'Cost per 1,000 views ($)', 'Meta: $10–35 depending on niche. Finance runs higher.'], ['cost', 'Other monthly costs ($)', 'Tools, team, software']];
   const draw = () => {
     const r = plan(P), steps = [['Impressions', r.impr], ['Clicks', r.clicks], ['Leads', r.leads], ['Calls booked', r.booked], ['Calls held', r.showed], ['Sales', r.sales]];

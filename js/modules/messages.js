@@ -7,6 +7,7 @@ import { openEmail, openSms } from '../engine/comms.js';
 import { buildEmail, EMAIL_LAYOUTS } from '../engine/emailhtml.js';
 import { kitVars, emailTemplates, smsTemplates } from '../data/kit.js';
 import { ai, aiReady, COPY_SYS } from '../core/ai.js';
+import { galleryHtml, bindGallery } from './emailgallery.js';
 
 export default function messages(root, { parts, query, go }) {
   let tab = parts[0] === 'sms' ? 'sms' : parts[0] || 'email';
@@ -42,7 +43,8 @@ export default function messages(root, { parts, query, go }) {
   /* ---- templates ---- */
   const templates = () => {
     ensureSms(); const s = db(), blk = (kind, arr) => `<div class="row jb mb8 mt16"><h3>${kind === 'email' ? 'Email' : 'SMS'} templates</h3><button class="btn sm" data-nt="${kind}">${ic('plus', 14)} New</button></div>${arr.length ? `<div class="grid gauto">${arr.map(t => `<div class="card pad"><div class="row jb"><b class="ell">${esc(t.name)}</b><span class="row" style="gap:0"><button class="icb" data-et="${kind}:${t.id}">${ic('edit', 15)}</button><button class="icb" data-dt="${kind}:${t.id}">${ic('trash', 15)}</button></span></div>${t.subject ? `<div class="xs mut mt8">Subject: ${esc(t.subject)}</div>` : ''}<p class="xs mut pl mt8" style="max-height:80px;overflow:hidden">${esc(t.body.slice(0, 220))}</p></div>`).join('')}</div>` : '<p class="mut sm">None yet.</p>'}`;
-    shell(blk('email', s.emailTemplates) + blk('sms', s.smsTemplates));
+    shell(galleryHtml() + blk('email', s.emailTemplates) + blk('sms', s.smsTemplates));
+    bindGallery($('#eg'), templates);
   };
   const tplForm = (kind, t = null) => { const isE = kind === 'email', m = modal({ title: t ? 'Edit template' : 'New template', size: 'lg', body: `<div class="frm" id="tp">${fld('Name', inp('name', t?.name || ''))}${isE ? fld('Subject', inp('subject', t?.subject || '')) + fld('Design', sel('layout', [['plain', 'Plain text'], ...EMAIL_LAYOUTS.map(l => [l.id, l.name])], t?.layout || 'launch')) + `<div class="frm c2">${fld('Headline', inp('headline', t?.headline || ''))}${fld('Button text', inp('ctaLabel', t?.ctaLabel || ''))}</div>` + fld('Button link', inp('ctaUrl', t?.ctaUrl === undefined ? '{{booking_link}}' : t.ctaUrl)) : ''}${fld('Body', txa('body', t?.body || '', isE ? 10 : 4))}</div>`, actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Save', cls: 'pri', onClick: () => { const f = Object.fromEntries($$('#tp [name]', m.el).map(i => [i.name, i.value])); if (!f.name) return false; mutate(s => { const arr = isE ? s.emailTemplates : s.smsTemplates; if (t) Object.assign(arr.find(x => x.id === t.id), f); else arr.push({ id: uid('t'), ...f, created: Date.now() }); }); templates(); } }] }); };
   /* ---- queue ---- */

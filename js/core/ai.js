@@ -1,4 +1,4 @@
-import { db } from './store.js';
+import { db, coreOffer } from './store.js';
 
 /* Optional "bring your own model" AI. Calls go straight from the browser to the provider you configure
    (Anthropic, an OpenAI-compatible API, or Ollama running on your own computer). Nothing passes through any PILOT server. */
@@ -52,7 +52,7 @@ export async function aiJSON(prompt, opts = {}) {
 }
 
 export function bizContext() {
-  const s = db(), p = s.profile, b = s.brand, o = s.offers[0];
+  const s = db(), p = s.profile, b = s.brand, o = coreOffer(s);
   return `Business: ${b.name || '(unnamed)'} — ${b.tagline || ''}\nIdea: ${p.idea || 'n/a'}\nAudience: ${p.audience || 'n/a'}\nOutcome promised: ${p.outcome || 'n/a'}\nPrice: $${p.price}\nMonthly revenue goal: $${p.goal}\nTone: ${b.tone}\nOffer: ${o ? o.name + ' — ' + (o.promise || '') : 'none yet'}\nContacts: ${s.contacts.length}, Pages: ${s.pages.length}, Funnels: ${s.funnels.length}, Ads: ${s.creatives.length}`;
 }
 export const COPY_SYS = () => `You are a direct-response copywriter and marketing strategist helping build a real business. Write clear, specific, benefit-led copy with no hype clichés, no invented statistics, and no guaranteed-income claims. Business context:\n${bizContext()}\nReturn only the requested text.`;

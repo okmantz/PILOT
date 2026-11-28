@@ -18,13 +18,38 @@ async function gh(path, opt = {}) {
   const g = db().settings.github, r = await fetch(`https://api.github.com/repos/${g.owner}/${g.repo}/contents/${path}`, { ...opt, headers: { Authorization: 'Bearer ' + g.token, Accept: 'application/vnd.github+json', ...(opt.headers || {}) } });
   if (r.status === 404 && !opt.method) return null; const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || 'GitHub error ' + r.status); return j;
 }
+/* The public address of the repo's GitHub Pages site. If a custom domain is connected, pages live there instead. */
+export function siteBase() {
+  const st = db().settings, g = st.github, d = st.domain || {};
+  if (d.name && d.host === 'github') return `https://${d.www ? 'www.' : ''}${d.name}`;
+  return `https://${g.owner}.github.io/${g.repo}`;
+}
+const cnameValue = () => { const d = db().settings.domain || {}; return d.name ? (d.www ? 'www.' : '') + d.name : ''; };
+const needGit = () => { const g = db().settings.github; if (!g.token || !g.owner || !g.repo) throw new Error('Add your GitHub token, owner and repo in Settings → Integrations first.'); return g; };
+/* Create or update one file in the repo. `b64` is already base64. */
+export async function putBase64(path, b64, message) {
+  const g = needGit(), ex = await gh(path + '?ref=' + g.branch);
+  return gh(path, { method: 'PUT', body: JSON.stringify({ message: message || `PILOT: update ${path}`, content: b64, branch: g.branch, ...(ex?.sha ? { sha: ex.sha } : {}) }) });
+}
+/* Custom domain on GitHub Pages = a CNAME file at the root of the published branch. */
+export async function writeCname() {
+  const v = cnameValue(); if (!v) throw new Error('Enter your domain first.');
+  await putBase64('CNAME', b64(v + '\n'), 'PILOT: connect custom domain ' + v);
+  mutate(s => { s.settings.domain.wrote = true; }); return v;
+}
+export async function removeCname() {
+  const g = needGit(), ex = await gh('CNAME?ref=' + g.branch);
+  if (ex?.sha) await gh('CNAME', { method: 'DELETE', body: JSON.stringify({ message: 'PILOT: remove custom domain', sha: ex.sha, branch: g.branch }) });
+  mutate(s => { s.settings.domain.wrote = false; });
+}
 export async function pushFiles(files, base) {
-  const g = db().settings.github; if (!g.token || !g.owner || !g.repo) throw new Error('Add your GitHub token, owner and repo in Settings → Integrations first.');
+  const g = needGit();
   for (const f of files) {
-    const path = [g.dir, base, f.path].filter(Boolean).join('/').replace(/\/+/g, '/'), ex = await gh(path + '?ref=' + g.branch);
-    await gh(path, { method: 'PUT', body: JSON.stringify({ message: `PILOT: publish ${path}`, content: b64(f.html), branch: g.branch, ...(ex?.sha ? { sha: ex.sha } : {}) }) });
+    const path = [g.dir, base, f.path].filter(Boolean).join('/').replace(/\/+/g, '/');
+    await putBase64(path, b64(f.html), `PILOT: publish ${path}`);
   }
-  return `https://${g.owner}.github.io/${g.repo}/${[g.dir, base].filter(Boolean).join('/')}/`.replace(/([^:])\/+/g, '$1/');
+  if (cnameValue() && db().settings.domain.host === 'github' && !db().settings.domain.wrote) { try { await writeCname(); } catch { /* the page is live either way; Settings shows a retry */ } }
+  return `${siteBase()}/${[g.dir, base].filter(Boolean).join('/')}/`.replace(/([^:])\/+/g, '$1/');
 }
 export function publishPage(page) {
   const g = db().settings.github;

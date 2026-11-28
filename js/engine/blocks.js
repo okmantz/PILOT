@@ -34,6 +34,16 @@ export function fieldHtml(fl) {
   if (fl.type === 'checkbox') return `<div class="ff"><label class="rd"><input type="checkbox" ${d} value="Yes"${req}>${esc(fl.label)}${fl.req ? ' <i>*</i>' : ''}</label></div>`;
   return `<div class="ff">${lab}<input id="${id}" type="${['email', 'tel', 'number', 'url', 'date'].includes(fl.type) ? fl.type : 'text'}" ${d} ${ph}${req}></div>`;
 }
+
+/* Footer extras fed by Settings → Launch setup: social links, business address and email. Nothing renders if none are set. */
+const SOC_NAMES = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', x: 'X', linkedin: 'LinkedIn', pinterest: 'Pinterest', reddit: 'Reddit' };
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+export function footContact(c) {
+  const st = c.settings || {}, soc = st.social || {}, b = st.business || {};
+  const links = Object.keys(SOC_NAMES).filter(k => safeUrl(soc[k]?.url)).map(k => `<a href="${esc(safeUrl(soc[k].url))}" target="_blank" rel="noopener">${SOC_NAMES[k]}</a>`).join('');
+  const info = [b.address, b.email, b.phone].filter(Boolean).map(esc).join(' · ');
+  return (links ? `<div class="fs">${links}</div>` : '') + (info ? `<p class="fi">${info}</p>` : '');
+}
 export const DEFAULT_FORM = { id: 'default', name: 'Quick form', submit: 'Get Started', success: "Thanks — you're in! Check your inbox.", redirect: '', consent: '', fields: [{ id: 'name', label: 'Full name', type: 'text', req: true, map: 'name' }, { id: 'email', label: 'Email', type: 'email', req: true, map: 'email' }] };
 export function formHtml(f, c, button) {
   const r = f.redirect ? href(c, f.redirect) : '';
@@ -166,7 +176,7 @@ export const BLOCKS = {
   footer: {
     name: 'Footer', cat: 'Utility', icon: 'flag', desc: 'Links, disclaimer & copyright', bare: true, def: { links: [{ label: 'Privacy Policy', href: '#' }, { label: 'Terms', href: '#' }, { label: 'Contact', href: '#' }], disclaimer: '', copy: '', bg: 'dark' },
     fields: [{ k: 'links', l: 'Links', t: 'list', f: [TXT('label', 'Label'), TXT('href', 'Link')], add: { label: 'Link', href: '#' }, label: 'label' }, AREA('disclaimer', 'Disclaimer / risk disclosure', { rows: 6, hint: 'Required for finance, health and income-related offers.' }), TXT('copy', 'Copyright line (blank = auto)')],
-    render: (p, c, b) => `<footer class="foot" data-b="${b.id}"><div class="wrap"><div class="fl">${(p.links || []).map(l => `<a href="${href(c, l.href)}">${esc(l.label)}</a>`).join('')}</div>${(p.disclaimer || c.settings.disclaimer) ? `<p class="disc pl"${F(c, 'disclaimer')}>${esc(p.disclaimer || c.settings.disclaimer)}</p>` : ''}<p class="cp">${esc(p.copy || `© ${new Date().getFullYear()} ${c.brand.name || 'Your Brand'}. All rights reserved.`)}</p></div></footer>`,
+    render: (p, c, b) => `<footer class="foot" data-b="${b.id}"><div class="wrap"><div class="fl">${(p.links || []).map(l => `<a href="${href(c, l.href)}">${esc(l.label)}</a>`).join('')}</div>${footContact(c)}${(p.disclaimer || c.settings.disclaimer) ? `<p class="disc pl"${F(c, 'disclaimer')}>${esc(p.disclaimer || c.settings.disclaimer)}</p>` : ''}<p class="cp">${esc(p.copy || `© ${new Date().getFullYear()} ${c.brand.name || 'Your Brand'}. All rights reserved.`)}</p></div></footer>`,
   },
 };
 export const BLOCK_CATS = ['Top', 'Trust', 'Content', 'Convert', 'Utility'];
