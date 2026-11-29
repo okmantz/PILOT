@@ -132,6 +132,7 @@ export function analyze(p, kw = '') {
   if (p.h2 && words > 250) add('h2', 2, p.h2.length >= 2 ? 'ok' : 'warn', p.h2.length >= 2 ? `${p.h2.length} section headings` : 'Few section headings', p.h2.length >= 2 ? '' : 'Break the page up with H2 headings so it is easy to scan.', 1);
   if (p.imgs) add('alt', 2, p.noAlt ? 'warn' : 'ok', p.noAlt ? `${p.noAlt} of ${p.imgs} images missing alt text` : 'All images have alt text', p.noAlt ? 'Describe each image in a few words. It helps accessibility and image search.' : '', 1);
   if (p.og !== undefined) add('og', 1, p.og.image ? 'ok' : 'warn', p.og.image ? 'Social share image is set' : 'No social share image', p.og.image ? '' : 'Add an og:image (1200×630) so links look professional when shared.', 1);
+  if (p.ld !== undefined) add('ld', 1, p.ld ? 'ok' : 'warn', p.ld ? 'Structured data is present' : 'No structured data', p.ld ? '' : 'Add schema markup so Google can show your business details and FAQ answers.', 1);
   if (p.viewport === false) add('vp', 2, 'bad', 'Not mobile-friendly (no viewport tag)', 'Add <meta name="viewport" content="width=device-width,initial-scale=1">.', 2);
   if (p.canonical === '' && p.hasOwnProperty('canonical') && p.live) add('cn', 1, 'warn', 'No canonical URL', 'Add a canonical link to avoid duplicate-content confusion.', 1);
   if (/noindex/i.test(p.robots || '')) add('ni', 3, 'bad', 'Page is set to noindex', 'Google will not show this page. Remove noindex if you want traffic.', 3);

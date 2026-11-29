@@ -1,10 +1,12 @@
 import { db, coreOffer } from './store.js';
+import { secret } from './vault.js';
+import { hub, hubCap } from './hub.js';
 
 /* Optional "bring your own model" AI. Calls go straight from the browser to the provider you configure
    (Anthropic, an OpenAI-compatible API, or Ollama running on your own computer). Nothing passes through any PILOT server. */
-export const PROVIDERS = [['anthropic', 'Anthropic (Claude)'], ['openai', 'OpenAI-compatible'], ['ollama', 'Ollama (local, free)']];
+export const PROVIDERS = [['anthropic', 'Anthropic (Claude)'], ['hub', 'Through my PILOT Hub (key stays on your server)'], ['openai', 'OpenAI-compatible'], ['ollama', 'Ollama (local, free)']];
 export const ollamaCfg = () => { const o = db().settings.ai.ollama || {}; return { base: (o.base || 'http://localhost:11434').replace(/\/+$/, ''), model: o.model || '' }; };
-export const aiReady = () => { const c = db().settings.ai; return c.provider === 'ollama' ? !!ollamaCfg().model : !!c.key; };
+export const aiReady = () => { const c = db().settings.ai; return c.provider === 'ollama' ? !!ollamaCfg().model : c.provider === 'hub' ? hubCap('ai') : !!(c.hasKey || c.key); };
 export const aiLabel = () => { const c = db().settings.ai; return c.provider === 'ollama' ? 'Ollama · ' + (ollamaCfg().model || 'no model chosen') : c.provider === 'openai' ? 'OpenAI-compatible' : 'Claude'; };
 
 /* List the models installed in a local Ollama server (used by Settings → "Detect models"). */
@@ -26,18 +28,19 @@ export async function ai(messages, { system = '', max = 900 } = {}) {
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Ollama request failed (' + r.status + ')');
     return String(j.message?.content || '').trim();
   }
-  if (!c.key) throw new Error('Add an AI key (or choose Ollama) in Settings → Integrations to enable AI.');
+  if (c.provider === 'hub') { const j = await hub.call('ai.complete', { system, messages, max }); return String(j.text || '').trim(); }
+  const key = c.key || await secret('acct:ai.key'); if (!key) throw new Error('Add an AI key (or choose Ollama) in Settings → Integrations to enable AI.');
   if (c.provider === 'anthropic') {
     const r = await fetch((c.base || 'https://api.anthropic.com') + '/v1/messages', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': c.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model: c.model || 'claude-sonnet-5-5', max_tokens: max, system, messages }),
     });
     const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'AI request failed (' + r.status + ')');
     return (j.content || []).map(b => b.text || '').join('').trim();
   }
   const r = await fetch((c.base || 'https://api.openai.com/v1') + '/chat/completions', {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + c.key },
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
     body: JSON.stringify({ model: c.model || 'gpt-4o-mini', max_tokens: max, messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages] }),
   });
   const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'AI request failed (' + r.status + ')');

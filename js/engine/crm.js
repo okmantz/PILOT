@@ -1,12 +1,12 @@
-import { db, mutate, save, log, track, coreOffer } from '../core/store.js';
+import { db, mutate, save, log, track, coreOffer, hooks } from '../core/store.js';
 import { uid, fill, DAY, num } from '../core/util.js';
 
 export const fullName = c => c.name || c.email || c.phone || 'Unknown';
 export const firstName = c => String(c.name || 'there').trim().split(/\s+/)[0];
 export const digits = p => String(p || '').replace(/\D/g, '');
-export const mergeVars = c => { const s = db(); return { first_name: firstName(c), name: c.name || '', email: c.email || '', phone: c.phone || '', company: c.company || '', business: s.brand.name || 'our team', booking_link: s.settings.bookingUrl || '[your booking link]', offer: coreOffer(s)?.name || 'our offer', magnet: 'your guide' }; };
+export const mergeVars = c => { const s = db(); return { first_name: firstName(c), name: c.name || '', email: c.email || '', phone: c.phone || '', company: c.company || '', business: s.brand.name || 'our team', booking_link: s.settings.bookingUrl || '[your booking link]', offer: coreOffer(s)?.name || 'our offer', magnet: 'your guide', site_link: (s.pages.find(p => p.published) || {}).published?.url || s.settings.bookingUrl || '', unsubscribe: '' }; };
 export const merge = (t, c) => fill(t, mergeVars(c));
-export const MERGE_FIELDS = ['first_name', 'name', 'email', 'phone', 'company', 'business', 'booking_link', 'offer'];
+export const MERGE_FIELDS = ['first_name', 'name', 'email', 'phone', 'company', 'business', 'booking_link', 'site_link', 'offer'];
 export const stageOf = id => db().stages.find(s => s.id === id) || db().stages[0];
 export const contactById = id => db().contacts.find(c => c.id === id);
 
@@ -40,7 +40,7 @@ export function moveDeal(id, stage) {
   const s = db(), d = s.deals.find(x => x.id === id); if (!d || d.stage === stage) return;
   d.stage = stage; d.closed = ['won', 'lost'].includes(stage) ? Date.now() : null;
   const c = contactById(d.contactId); if (c) { if (stage === 'won') c.status = 'customer'; else if (stage === 'lost') c.status = 'lost'; else if (c.status === 'lead' && stage !== 'new') c.status = 'prospect'; }
-  log(d.contactId, 'stage', `Moved to "${stageOf(stage).name}"`); fire('stage_changed', { contactId: d.contactId, value: stage, dealId: id }); save();
+  log(d.contactId, 'stage', `Moved to "${stageOf(stage).name}"`); fire('stage_changed', { contactId: d.contactId, value: stage, dealId: id }); if (stage === 'won') { try { hooks.dealWon && hooks.dealWon(d); } catch (e) { console.error(e); } } save();
 }
 export function addTask({ title, due, contactId = '', type = 'todo' }) { const t = { id: uid('t'), title, due: due || Date.now(), done: false, contactId, type, created: Date.now() }; db().tasks.unshift(t); save(); return t; }
 
@@ -69,7 +69,7 @@ export function completeStep(enrId, skip = false) {
 let depth = 0;
 export function fire(type, p) {
   if (depth > 4) return; depth++;
-  try {
+  try { try { hooks.journey && hooks.journey(type, p); } catch (e) { console.error(e); }
     for (const a of db().automations) {
       if (!a.on || a.trigger.type !== type) continue; const v = a.trigger.value; if (v && String(v) !== String(p.value ?? '')) continue;
       const c = contactById(p.contactId); if (!c) continue;

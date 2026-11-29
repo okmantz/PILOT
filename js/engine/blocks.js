@@ -181,7 +181,13 @@ export const BLOCKS = {
 };
 export const BLOCK_CATS = ['Top', 'Trust', 'Content', 'Convert', 'Utility'];
 export const newBlock = (type, over = {}) => ({ id: uid('b'), type, p: { ...JSON.parse(JSON.stringify(BLOCKS[type].def)), ...over } });
+/* Alt text: a value saved on the block (b.alts[n]) wins; images with no alt stay decorative (alt="") until the SEO tool fills them. */
+function withAlt(html, b) {
+  if (!b.alts || !b.alts.some(Boolean)) return html; let n = 0;
+  return html.replace(/<img\b([^>]*?)>/g, (m, a) => { const i = n++, v = b.alts[i]; if (!v) return m; return /\balt="[^"]*"/.test(a) ? m.replace(/\balt="[^"]*"/, `alt="${esc(v)}"`) : `<img${a} alt="${esc(v)}">`; });
+}
 export function renderBlock(b, c) {
   const d = BLOCKS[b.type]; if (!d) return '';
-  try { return d.render(b.p, c, b); } catch (e) { return `<section class="blk" data-b="${b.id}"><div class="wrap"><div class="card">Block error: ${esc(e.message)}</div></div></section>`; }
+  try { return withAlt(d.render(b.p, c, b), b); } catch (e) { return `<section class="blk" data-b="${b.id}"><div class="wrap"><div class="card">Block error: ${esc(e.message)}</div></div></section>`; }
 }
+export const H = { F, btn, hl, lines, sec, head, TXT, AREA, icoHtml };

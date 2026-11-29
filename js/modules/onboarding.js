@@ -39,7 +39,7 @@ export default function onboarding({ go, name = '' }) {
       s.brand = { ...s.brand, name: D.name || s.brand.name, color: pal[0], accent: pal[1], font: D.font, tone: D.tone };
     });
     if (kit) { wrap.innerHTML = `<div class="empty" style="min-height:100vh;justify-content:center"><div class="eic">${ic('sparkles', 28)}</div><h3>Building your launch kit…</h3><p>Writing copy, creating pages and wiring everything together.</p></div>`; await new Promise(r => setTimeout(r, 900)); try { generateLaunchKit(); } catch (e) { console.error(e); } confetti(); }
-    flush(); wrap.remove(); toast(kit ? 'Your launch kit is ready' : 'Workspace ready'); go(kit ? '/roadmap' : '/dashboard');
+    flush(); wrap.remove(); toast(kit ? 'Your launch kit is ready' : 'Workspace ready'); go('/scorecard?welcome=1');
   }
   draw();
 }

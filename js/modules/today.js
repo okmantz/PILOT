@@ -3,6 +3,7 @@ import { db, mutate, log } from '../core/store.js';
 import { pageHead, esc, toast, modal, empty, fld, inp, sel, badge, avatar } from '../core/ui.js';
 import { fmt, startOfDay, DAY } from '../core/util.js';
 import { openEmail, openSms, placeCall } from '../engine/comms.js';
+import { nextActions } from '../engine/nextaction.js';
 import { dueSteps, completeStep, addTask, contactById, fullName, merge, mailto, smsto, tel } from '../engine/crm.js';
 
 export default function today(root, { query, go }) {
@@ -10,11 +11,13 @@ export default function today(root, { query, go }) {
     const s = db(), now = Date.now(), eod = startOfDay() + DAY, open = s.tasks.filter(t => !t.done).sort((a, b) => a.due - b.due);
     const over = open.filter(t => t.due < startOfDay()), tod = open.filter(t => t.due >= startOfDay() && t.due < eod), later = open.filter(t => t.due >= eod).slice(0, 15), steps = dueSteps(now);
     const appts = s.appointments.filter(a => a.status === 'scheduled' && a.start >= startOfDay() && a.start < eod).sort((a, b) => a.start - b.start);
+    const na = nextActions(6);
     const hot = s.contacts.filter(c => c.status === 'lead' && !c.lastContact && !c.dnc).slice(0, 6);
     const total = over.length + tod.length + steps.length + appts.length;
     const taskRow = t => { const c = t.contactId && contactById(t.contactId); return `<div class="row li" style="padding:10px 4px"><input type="checkbox" data-done="${t.id}"><div style="flex:1;min-width:0"><div class="sm"><b>${esc(t.title)}</b></div><div class="xs mut">${c ? `<a href="#/contacts/${c.id}">${esc(fullName(c))}</a> · ` : ''}${fmt.short(t.due)}</div></div>${c?.phone ? `<a class="icb" href="${tel(c.phone)}" title="Call">${ic('phone', 16)}</a>` : ''}</div>`; };
     root.innerHTML = pageHead('Today', total ? `${total} thing${total > 1 ? 's' : ''} to do. Work top-to-bottom — the order matters.` : 'You’re all caught up.', `<button class="btn pri" id="nt">${ic('plus', 16)} Add task</button>`) +
       (!total && !later.length && !hot.length ? empty('check', 'Nothing due today', 'When leads arrive, PILOT queues the next follow-up here automatically. Use the time to launch traffic or improve a page.', `<a class="btn pri" href="#/roadmap">See your next step</a>`) : `<div class="grid g2" style="align-items:start"><div class="col">
+      ${na.length ? `<div class="card"><div class="card-h"><h3>${ic('bolt', 16)} Next best actions</h3><span class="badge">${na.length}</span></div><div class="card-b" style="padding-top:4px">${na.map(({ c, a }) => `<div class="row li" style="padding:10px 4px">${avatar(fullName(c))}<div style="flex:1;min-width:0"><b class="sm"><a href="#/contacts/${c.id}">${esc(fullName(c))}</a>: ${esc(a.label)}</b><div class="xs mut">Why: ${esc(a.why)}</div></div>${a.act?.href ? `<a class="btn sm" href="${a.act.href}">Open</a>` : `<a class="btn sm" href="#/contacts/${c.id}">Go</a>`}</div>`).join('')}</div></div>` : ''}
       ${hot.length ? `<div class="card"><div class="card-h"><h3>${ic('bolt', 16)} Speed to lead</h3><span class="badge warn">${hot.length} never contacted</span></div><div class="card-b" style="padding-top:4px">${hot.map(c => `<div class="row li" style="padding:10px 4px">${avatar(fullName(c))}<div style="flex:1;min-width:0"><b class="sm ell">${esc(fullName(c))}</b><div class="xs mut">${fmt.ago(c.created)} · ${esc(c.source)}</div></div>${c.phone ? `<a class="btn sm pri" href="${tel(c.phone)}" data-called="${c.id}">${ic('phone', 14)} Call</a>` : ''}<a class="btn sm" href="#/contacts/${c.id}">Open</a></div>`).join('')}</div></div>` : ''}
       ${over.length ? `<div class="card"><div class="card-h"><h3 style="color:var(--bad)">Overdue</h3><span class="badge bad">${over.length}</span></div><div class="card-b" style="padding-top:4px">${over.map(taskRow).join('')}</div></div>` : ''}
       <div class="card"><div class="card-h"><h3>Tasks for today</h3><span class="badge">${tod.length}</span></div><div class="card-b" style="padding-top:4px">${tod.map(taskRow).join('') || '<p class="mut sm">Nothing scheduled for today.</p>'}</div></div>

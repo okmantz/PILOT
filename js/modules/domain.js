@@ -3,6 +3,7 @@ import { db, mutate } from '../core/store.js';
 import { esc, toast, fld, inp, sel, badge, confirmBox } from '../core/ui.js';
 import { copy } from '../core/util.js';
 import { writeCname, removeCname, siteBase } from './publish.js';
+import { ghConnected } from './githubwizard.js';
 
 /* Custom domain card. Entirely optional: with no domain, pages publish to the free GitHub address and everything works. */
 export const GH_IPV4 = ['185.199.108.153', '185.199.109.153', '185.199.110.153', '185.199.111.153'];
@@ -42,7 +43,7 @@ function dnsTable(d, g) {
 }
 
 export function domainHtml() {
-  const s = db(), d = s.settings.domain, g = s.settings.github, st = domainStatus(s), gh = g.token && g.owner && g.repo;
+  const s = db(), d = s.settings.domain, g = s.settings.github, st = domainStatus(s), gh = ghConnected();
   const badgeHtml = { none: badge('Optional'), saved: badge('Domain saved', 'info'), pending: badge('Waiting for DNS', 'warn'), live: badge('Connected', 'ok') }[st];
   return `<div class="card pad dom-card" id="dom"><div class="row jb mb8"><div class="row" style="gap:12px"><span class="step-n" style="color:var(--brand2)">${ic('globe', 15)}</span><h3>Custom domain</h3></div>${badgeHtml}</div>
   <p class="sm mut mb16">Got a domain like <b>yourbrand.com</b>? Connect it so your pages live on your own address. <b>No domain? Skip this.</b> Your pages publish to a free GitHub address and everything works the same.</p>
@@ -50,7 +51,7 @@ export function domainHtml() {
   <label class="row" style="gap:10px"><span class="switch"><input type="checkbox" name="www" ${d.www ? 'checked' : ''}><i></i></span><span class="sm">Use <b>www.${esc(d.name || 'yourbrand.com')}</b> as the main address <span class="mut">(otherwise the bare domain is used)</span></span></label></div>
   ${d.name ? `<div class="mt16"><div class="up mb8">DNS records to add at your registrar (GoDaddy, Namecheap, Cloudflare, Google Domains…)</div>${dnsTable(d, g)}
   <div class="row wrap mt16" style="gap:8px">${d.host === 'github' ? `<button class="btn pri" id="dwrite" ${gh ? '' : 'disabled'}>${ic('github', 16)} Add domain to my GitHub site</button>` : ''}<button class="btn" id="dcheck">${ic('refresh', 16)} Check DNS</button><a class="btn" href="https://${esc(d.www ? 'www.' : '')}${esc(d.name)}" target="_blank" rel="noopener">${ic('external', 16)} Open ${esc(d.name)}</a><button class="btn ghost danger" id="drm">Remove domain</button></div>
-  ${d.host === 'github' && !gh ? `<p class="xs mut mt8">Add your GitHub token and repository in <a href="#/settings/integrations" style="color:var(--brand2)">Integrations</a> first so PILOT can save the domain file for you.</p>` : ''}
+  ${d.host === 'github' && !gh ? `<p class="xs mut mt8">Connect GitHub in <a href="#/settings/github" style="color:var(--brand2)">Settings → GitHub</a> first so PILOT can save the domain file for you.</p>` : ''}
   <div id="dres" class="mt16">${d.checkedAt ? `<p class="xs mut">Last checked ${new Date(d.checkedAt).toLocaleString()}: ${esc(d.note || '')}</p>` : ''}</div>
   <ol class="sm dom-steps"><li>Add the DNS records above at your registrar. <span class="mut">Changes can take up to 24 hours (usually minutes).</span></li>${d.host === 'github' ? `<li>Click <b>Add domain to my GitHub site</b>. PILOT saves the domain file in your repo. (It does this automatically on your next publish too.)</li><li>In GitHub: repo <b>Settings → Pages</b>, tick <b>Enforce HTTPS</b> once it appears${gh ? ` <a href="https://github.com/${esc(g.owner)}/${esc(g.repo)}/settings/pages" target="_blank" rel="noopener" style="color:var(--brand2)">(open it)</a>` : ''}.</li>` : '<li>Add the domain inside your host’s dashboard, then turn on HTTPS there.</li>'}<li>Click <b>Check DNS</b>. When it shows a green tick, your pages are live at <code>${esc(siteBase().replace(/^https:\/\//, '') || d.name)}</code>.</li></ol></div>` : ''}</div>`;
 }

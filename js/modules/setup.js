@@ -20,7 +20,7 @@ export function setupChecks(s = db()) {
     { id: 'sender', label: 'Email sender name & signature', ok: has(c.fromName) && has(c.signature), sec: 'sec-email' },
     { id: 'phone', label: 'Your phone for texts & calls', ok: has(c.myPhone), sec: 'sec-phone' },
     { id: 'disc', label: 'Compliance footer', ok: has(st.disclaimer), sec: 'sec-disc' },
-    { id: 'git', label: 'GitHub publishing connected', ok: !!(st.github?.token && st.github?.owner && st.github?.repo), sec: '', href: '#/settings/integrations' }
+    { id: 'git', label: 'GitHub publishing connected', ok: !!(st.github?.connected && st.github?.owner && st.github?.repo), sec: '', href: '#/settings/github' }
   ];
 }
 export const setupDone = (s = db()) => { const k = setupChecks(s); return { n: k.filter(x => x.ok).length, total: k.length }; };
@@ -30,6 +30,7 @@ const sec = (id, icon, title, sub, body, badgeHtml = '') => `<div class="card pa
 export function setupHtml() {
   const s = db(), st = s.settings, b = st.business || {}, c = st.comms || {}, soc = st.social || {}, chk = setupChecks(s), n = chk.filter(x => x.ok).length, pct = Math.round(n / chk.length * 100);
   const meter = `<div class="card pad setup-meter"><div class="row jb mb8"><div><h3>Launch setup</h3><p class="sm mut">Enter these once. Your emails, pages, ads and footers fill themselves in from here.</p></div><div class="setup-pct"><b>${pct}%</b><span class="xs mut">${n} of ${chk.length}</span></div></div><div class="prog"><i style="width:${pct}%"></i></div>
+    <a class="card pad row jb mt16" href="#/scorecard" style="gap:12px;text-decoration:none;color:inherit"><span class="row" style="gap:12px"><span class="ico-tile">${ic('award', 20)}</span><span><b>Opportunity Scorecard</b><span class="sm mut" style="display:block">See how strong your business idea is, backed by evidence. Re-run it any time.</span></span></span>${ic('arrowR', 16)}</a>
     <div class="setup-chk mt16">${chk.map(x => `<a class="setup-i ${x.ok ? 'ok' : ''}" ${x.href ? `href="${x.href}"` : `data-jump="${x.sec}" href="javascript:void(0)"`}><span>${x.ok ? ic('check', 13) : ''}</span>${x.label}</a>`).join('')}</div></div>`;
   const biz = sec('sec-biz', 'briefcase', 'Business details', 'Shown in your email footers and on the contact section of your website. A real address is required by email law (CAN-SPAM) for marketing emails.',
     `<div class="frm" id="f-biz"><div class="frm c2">${fld('Business name', inp('brandName', s.brand?.name || '', 'placeholder="Your business"'), 'Also editable in Brand.')}${fld('Website', inp('website', b.website, 'placeholder="https://yourbrand.com"'))}</div><div class="frm c2">${fld('Business email', inp('email', b.email, 'type="email" placeholder="hello@yourbrand.com"'))}${fld('Business phone', inp('phone', b.phone, 'placeholder="(555) 123-4567"'))}</div>${fld('Business address', inp('address', b.address, 'placeholder="123 Main St, City, ST 00000"'), 'A PO box or registered-agent address works.')}${fld('Hours or response time', inp('hours', b.hours, 'placeholder="Mon–Fri 9–5 · replies within 24h"'))}</div>`, has(b.email) && has(b.phone) ? badge('Done', 'ok') : badge('To do'));

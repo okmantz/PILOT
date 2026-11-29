@@ -3,6 +3,8 @@ import { modal, toast, esc } from '../core/ui.js';
 import { download, slug } from '../core/util.js';
 import { renderDoc } from '../engine/render.js';
 import { $ } from '../core/dom.js';
+import { ghFetch, ghConnected, requireGithub } from './githubwizard.js';
+import { findSecrets } from '../core/vault.js';
 
 export function exportCtx(extra = {}) { const s = db(); return { mode: 'export', brand: s.brand, forms: s.forms, settings: s.settings, next: '', funnelId: '', ...extra }; }
 export const pageHtml = (page, extra) => renderDoc(page, exportCtx(extra));
@@ -15,8 +17,8 @@ export function funnelFiles(fn) {
 }
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
 async function gh(path, opt = {}) {
-  const g = db().settings.github, r = await fetch(`https://api.github.com/repos/${g.owner}/${g.repo}/contents/${path}`, { ...opt, headers: { Authorization: 'Bearer ' + g.token, Accept: 'application/vnd.github+json', ...(opt.headers || {}) } });
-  if (r.status === 404 && !opt.method) return null; const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || 'GitHub error ' + r.status); return j;
+  const g = db().settings.github;
+  return ghFetch(`/repos/${g.owner}/${g.repo}/contents/${path}`, { ...opt, allow404: !opt.method });
 }
 /* The public address of the repo's GitHub Pages site. If a custom domain is connected, pages live there instead. */
 export function siteBase() {
@@ -25,7 +27,7 @@ export function siteBase() {
   return `https://${g.owner}.github.io/${g.repo}`;
 }
 const cnameValue = () => { const d = db().settings.domain || {}; return d.name ? (d.www ? 'www.' : '') + d.name : ''; };
-const needGit = () => { const g = db().settings.github; if (!g.token || !g.owner || !g.repo) throw new Error('Add your GitHub token, owner and repo in Settings → Integrations first.'); return g; };
+const needGit = () => { const g = db().settings.github; if (!ghConnected()) throw new Error('Connect GitHub first (Settings → GitHub).'); return g; };
 /* Create or update one file in the repo. `b64` is already base64. */
 export async function putBase64(path, b64, message) {
   const g = needGit(), ex = await gh(path + '?ref=' + g.branch);
@@ -45,6 +47,7 @@ export async function removeCname() {
 export async function pushFiles(files, base) {
   const g = needGit();
   for (const f of files) {
+    const bad = findSecrets(f.html); if (bad.length) throw new Error('Publishing stopped: this page contains something that looks like a secret key. Remove it and try again.');
     const path = [g.dir, base, f.path].filter(Boolean).join('/').replace(/\/+/g, '/');
     await putBase64(path, b64(f.html), `PILOT: publish ${path}`);
   }
@@ -52,13 +55,12 @@ export async function pushFiles(files, base) {
   return `${siteBase()}/${[g.dir, base].filter(Boolean).join('/')}/`.replace(/([^:])\/+/g, '$1/');
 }
 export function publishPage(page) {
-  const g = db().settings.github;
-  if (!g.token) return modal({ title: 'Connect GitHub to publish', body: `<p class="mut">One-time setup (2 minutes): create a repo for your published sites, enable <b>GitHub Pages</b> on it, then add a fine-grained token with <b>Contents: read & write</b> in <a href="#/settings/integrations" style="color:var(--brand2)">Settings → Integrations</a>.</p><p class="mut mt8">No GitHub? Use <b>Export HTML</b> and drop the file on Netlify, Cloudflare Pages or Vercel.</p>`, actions: [{ label: 'Export HTML instead', cls: 'ghost', onClick: () => exportPage(page) }, { label: 'Open settings', cls: 'pri', onClick: () => { location.hash = '#/settings/integrations'; } }] });
+  if (!requireGithub(() => publishPage(page))) return;
   const m = modal({ title: 'Publishing…', body: '<p class="mut">Committing your page to GitHub…</p>' });
   pushFiles([{ path: 'index.html', html: pageHtml(page) }], page.slug).then(url => { mutate(s => { s.pages.find(p => p.id === page.id).published = { url, at: Date.now() }; }); m.setTitle('Published'); m.body.innerHTML = `<p>Your page is committed. GitHub Pages can take a minute to update.</p><p class="mt8"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--brand2);font-weight:650">${esc(url)}</a></p>`; }).catch(e => { m.setTitle('Publish failed'); m.body.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; });
 }
 export function publishFunnel(fn) {
-  const g = db().settings.github; if (!g.token) return publishPage({ id: '', slug: '' });
+  if (!requireGithub(() => publishFunnel(fn))) return;
   const files = funnelFiles(fn), m = modal({ title: 'Publishing funnel…', body: `<p class="mut">Committing ${files.length} pages…</p>` });
   pushFiles(files, slug(fn.name)).then(url => { mutate(s => { files.forEach(f => { const p = s.pages.find(x => x.id === f.page.id); if (p) p.published = { url, at: Date.now() }; }); }); m.setTitle('Funnel published'); m.body.innerHTML = `<p>All ${files.length} pages were committed.</p><p class="mt8"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--brand2);font-weight:650">${esc(url)}</a></p>`; }).catch(e => { m.setTitle('Publish failed'); m.body.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; });
 }

@@ -18,6 +18,7 @@ export const ROADMAP = [
       St('audience', 'Save your ad audiences', 'Ready-made targeting (interests, age, lookalikes) saves hours inside Ads Manager.', '/research/audience', 'Pick audiences', '5 min', { check: s => n(s.audiences), how: ['Open the audience presets for your business type.', 'Save 2–3 to test against each other.', 'They appear as one-click options when you plan a campaign.'] }),
       St('competitors', 'Study 3 competitors', 'You will find what the market already pays for and the gaps you can own.', '/research/competitors', 'Add competitors', '30 min', { check: s => n(s.competitors, 3), how: ['Paste 3 competitor website links.', 'Note their offer, price and promise.', 'Write down one thing none of them does.'] }),
       St('swipe', 'Save 5 winning ads to your swipe file', 'Ads that run for months are profitable. Model their angles, not their words.', '/research/ads', 'Open Ad Research', '30 min', { check: s => n(s.swipes, 5), how: ['Open the Meta Ad Library from Ad Research.', 'Search your niche and look for ads running 30+ days.', 'Save five, noting the hook and the angle.'] }),
+      St('opp', 'Check your Opportunity Scorecard', 'See demand, competition, startup cost and profit potential for your idea, backed by evidence, before you spend money.', '/scorecard', 'Open Scorecard', '10 min', { opt: true, check: s => !!s.opportunity.done, how: ['Answer the short questions (skills, interests, budget).', 'Review the evidence behind each score. Estimates are labeled.', 'Use the suggestions to sharpen your idea.'], tip: 'A weak score is useful. It tells you what to change before you build.' }),
     ],
   },
   {
@@ -86,6 +87,8 @@ export const ROADMAP = [
       St('seq', 'Activate an email nurture sequence', 'Warm leads that are not ready today buy later if you stay in touch.', '/outreach/sequences', 'Open Sequences', '30 min', { check: s => s.sequences.some(q => q.steps.some(x => x.channel === 'email')) }),
       St('sms', 'Set up an SMS follow-up', 'Texts get read. Use them for reminders and speed-to-lead (with consent).', '/messages/sms', 'Open SMS', '15 min', { check: s => s.sequences.some(q => q.steps.some(x => x.channel === 'sms')) }),
       St('reminders', 'Set booking reminders (email + text)', 'Reminders cut no-shows. Send one the day before and one an hour before.', '/automations', 'Add reminders', '10 min', { opt: true }),
+      St('welcome-chain', 'Turn on your welcome email chain', 'A built-for-you chain sends a welcome email right away, then follow-ups on day 1, day 3 and an offer on day 5. It works 24/7.', '/campaigns', 'Open Campaigns', '10 min', { check: s => (s.journeys || []).some(j => j.status === 'live'), how: ['Pick the Welcome chain. It is already written for your business.', 'Read the 4 emails and edit anything you like.', 'Press Go live and connect your Hub so emails send automatically.'], tip: 'No Hub yet? PILOT queues emails in Today so you can send them in two clicks.' }),
+      St('booking-page', 'Set up your booking page', 'Let leads book a call in seconds and get reminders. Replaces Calendly or Zoom scheduling.', '/booking', 'Open Booking Pages', '15 min', { opt: true, check: s => !!s.booking.published || !!s.settings.bookingUrl, how: ['Add a meeting type, for example a 15-minute intro call.', 'Connect your calendar through the PILOT Hub.', 'Publish and copy your link.'] }),
     ],
   },
   {
@@ -94,6 +97,7 @@ export const ROADMAP = [
       St('pixels', 'Install your tracking pixels', 'Without a pixel, ad platforms cannot optimise and you cannot retarget.', '/settings/integrations', 'Add pixel IDs', '10 min', { check: s => !!(s.settings.pixels.meta || s.settings.pixels.ga4 || s.settings.pixels.tiktok) }),
       St('golive-test', 'Submit a test lead and watch it arrive', 'Proves the whole chain works: page, form, CRM, automation.', '/contacts', 'Check CRM', '10 min', { how: ['Open your live page in a private window.', 'Fill the form with a test name and your own email.', 'Confirm the contact shows in Contacts and the welcome email arrives.'] }),
       St('golive-phone', 'Test every button on your phone', 'Most visitors will see it on mobile.', '/funnels', 'Open pages', '10 min', { how: ['Tap through each page and button.', 'Make sure video plays, booking opens and nothing is cut off.'] }),
+      St('cro', 'Run the Conversion Optimizer', 'Finds what stops visitors from acting (no proof, long forms, unfinished text) and fixes most of it in one click.', '/optimize', 'Open Optimizer', '10 min', { opt: true, how: ['Open the optimizer and review the lowest-scoring page.', 'Press Fix on each item, then fill in your real details.', 'Check the page on your phone.'] }),
     ],
   },
   {
@@ -104,6 +108,8 @@ export const ROADMAP = [
       St('launchads', 'Launch ads and log your first day of stats', 'Logging spend, clicks and leads lets PILOT diagnose problems for you.', '/ads/campaigns', 'Log stats', '15 min', { check: hasStats }),
       St('outreach', 'Start outbound: import 50 prospects', 'Outreach brings customers while ads are learning, with no waiting.', '/outreach', 'Start outreach', '45 min', { check: s => n(s.contacts, 50) }),
       St('seo-keywords', 'Find your keywords and plan content', 'Search traffic is free and compounds. Pick 10 keywords your buyers search.', '/research/keywords', 'Open SEO tool', '30 min', { opt: true, check: s => n(s.seo?.keywords, 10), how: ['Open the Keyword Explorer and type a seed phrase.', 'Save the 10 best (high intent, low competition).', 'Turn them into a content plan.'] }),
+      St('prospect', 'Find and contact ideal prospects', 'Direct outreach gets customers faster than waiting for traffic. Build a prospect list from your ideal customer profile.', '/prospecting', 'Open Prospecting', '30 min', { opt: true, check: s => n(s.prospecting.prospects, 10), how: ['Describe who you sell to in one sentence.', 'Search a city and industry and review the scored list.', 'Add the best to your CRM and start the outreach sequence.'] }),
+      St('growth', 'Plan your content and campaigns', 'A two-week calendar and weekly checklist keep marketing consistent.', '/growth', 'Open Growth Engine', '15 min', { opt: true, check: s => n(s.growth.calendar) || !!s.growth.strategy }),
     ],
   },
   {
@@ -112,6 +118,8 @@ export const ROADMAP = [
       St('dials', 'Make your first 20 dials', 'Phone conversations close. The Dialer keeps you fast and organised.', '/dialer', 'Start dialing', '60 min', { check: s => n(s.calls, 20) }),
       St('appt', 'Book your first appointment', 'The call is where the sale happens.', '/calendar', 'Open Calendar', 'ongoing', { check: s => n(s.appointments) }),
       St('firstsale', 'Close your first customer', 'Proof of concept. Everything after this is scaling.', '/pipeline', 'Open Pipeline', 'ongoing', { check: s => s.deals.some(d => d.stage === 'won') }),
+      St('next-actions', 'Work your Next best actions list', 'Every lead has a recommended next move with the reason. Start each day here.', '/today', 'Open Today', '10 min/day', { opt: true }),
+      St('proposal', 'Send a proposal and get it signed', 'Create the proposal, send one link, and the client signs on their phone. The deal moves to Won automatically.', '/proposals', 'Open Proposals', '20 min', { opt: true, check: s => s.proposals.some(p => p.sentAt) }),
     ],
   },
   {
@@ -119,6 +127,15 @@ export const ROADMAP = [
       St('broadcast', 'Send your first newsletter', 'A weekly email builds trust and brings buyers back.', '/messages', 'Compose', '30 min', { check: s => s.emailCampaigns.some(c => c.sent) }),
       St('testimonials', 'Collect 3 real testimonials', 'Proof is the strongest conversion lever you have.', '/messages', 'Send request', 'ongoing'),
       St('upsell-live', 'Offer the next step to every customer', 'Past customers are your cheapest sales.', '/offers', 'Review ladder', 'ongoing', { opt: true }),
+      St('referral', 'Launch a referral program', 'Customers refer people who trust them. You pay only when a referral becomes a customer.', '/referrals', 'Open Referrals', '15 min', { opt: true, check: s => n(s.referral.programs) }),
+    ],
+  },
+  {
+    id: 'deliver', title: 'Deliver and get paid', icon: 'briefcase', blurb: 'Optional. Run client work, invoices and recurring revenue once sales start.', steps: [
+      St('portal', 'Give clients a portal link', 'One branded link to see proposals, invoices, progress and files, and to message you.', '/portal', 'Open Client Portal', '15 min', { opt: true, check: s => n(s.portals) }),
+      St('project', 'Run your first project', 'Projects are created when a proposal is signed. Track stages, tasks and time.', '/delivery', 'Open Delivery', '10 min', { opt: true, check: s => n(s.delivery.projects) }),
+      St('invoice', 'Send your first invoice', 'Invoices with a pay link, tracked until paid. Cash and P&L update automatically.', '/finance/invoices', 'Open Finance', '10 min', { opt: true, check: s => n(s.finance.invoices) }),
+      St('cashflow', 'Check your 90-day cash forecast', 'Know about a cash gap before it happens. The forecast is labeled as an estimate.', '/finance/forecast', 'Open Forecast', '5 min', { opt: true }),
     ],
   },
   {

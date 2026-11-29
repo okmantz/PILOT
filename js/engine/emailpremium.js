@@ -1,4 +1,5 @@
 import { esc, isDark, shade } from '../core/util.js';
+import { STYLE_LAYOUTS, STYLE_IDS, styleRows } from './emailstyles.js';
 
 /* Premium email layouts. Same field model as the classic layouts (headline, body, details, cta, hero…),
    same client-safe construction: nested tables, inline styles, bgcolor fallbacks, bulletproof buttons, no CSS the big clients strip.
@@ -11,6 +12,7 @@ export const PREMIUM_LAYOUTS = [
   { id: 'testimonial', name: 'Testimonial', desc: 'Big quote, five stars, proof first' },
   { id: 'deadline', name: 'Deadline', desc: 'Urgency bar, checklist and a full-width button' },
   { id: 'ladder', name: 'Offer ladder', desc: 'Numbered steps: free, starter, main' },
+  ...STYLE_LAYOUTS,
 ];
 export const isPremium = id => PREMIUM_LAYOUTS.some(l => l.id === id);
 
@@ -23,6 +25,7 @@ const kv = txt => String(txt || '').split('\n').map(l => l.trim()).filter(Boolea
 export function premiumRows(layout, d, c) {
   const { br, ac, name, logoUrl, F, H, o } = c;
   const { bodyHtml, inline, button, safeUrl } = H;
+  if (STYLE_IDS.has(layout)) return styleRows(layout, d, c);
   const lift = isDark(br) ? shade(br, .42) : br;                 // brand colour that is readable on a dark canvas
   const onLift = isDark(lift) ? '#ffffff' : '#0b0d12';
   const logoLight = logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(name)}" height="36" style="height:36px;width:auto;border:0;display:inline-block">` : `<span style="font-family:${F};font-size:15px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#ffffff">${esc(name)}</span>`;

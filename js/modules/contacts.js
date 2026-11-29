@@ -2,6 +2,7 @@ import { $, $$, on, ic } from '../core/dom.js';
 import { db, mutate, log, save } from '../core/store.js';
 import { pageHead, esc, toast, modal, empty, confirmBox, fld, inp, txa, sel, badge, avatar, menu, pickFile } from '../core/ui.js';
 import { uid, fmt, parseCSV, toCSV, readFile, download, debounce } from '../core/util.js';
+import { naHtml } from '../engine/nextaction.js';
 import { openEmail, openSms, placeCall } from '../engine/comms.js';
 import { buildEmail, EMAIL_LAYOUTS } from '../engine/emailhtml.js';
 import { upsertContact, filterContacts, fullName, contactById, removeContact, addTag, createDeal, addTask, enroll, stageOf, mailto, smsto, tel, merge, MERGE_FIELDS } from '../engine/crm.js';
@@ -57,7 +58,7 @@ export default function contacts(root, { parts, query, go }) {
     const deals = s.deals.filter(d => d.contactId === id), tasks = s.tasks.filter(t => t.contactId === id && !t.done), acts = s.activities.filter(a => a.contactId === id).slice(0, 80), enr = s.enrollments.filter(e => e.contactId === id && e.status === 'active');
     const acts_ = `<button class="btn" data-act="email" ${c.email ? '' : 'disabled'}>${ic('mail', 16)} Email</button><button class="btn" data-act="sms" ${c.phone ? '' : 'disabled'}>${ic('message', 16)} Text</button><button class="btn pri" data-act="call" ${c.phone ? '' : 'disabled'}>${ic('phone', 16)} Call</button>`;
     root.innerHTML = pageHead(`<span class="mut" style="cursor:pointer" id="bk">Contacts /</span> ${esc(fullName(c))}`, '', `${acts_}<button class="icb" id="mo">${ic('more', 18)}</button>`) + `<div class="grid" style="grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start" id="dg">
-    <div class="col"><div class="card pad"><div class="row mb16">${avatar(fullName(c), 'lg')}<div style="min-width:0"><h3 class="ell">${esc(fullName(c))}</h3><div class="row wrap gap6">${badge(c.status, SC[c.status])}${c.dnc ? badge('Do not contact', 'bad') : ''}</div></div></div>
+    <div class="col">${naHtml(c, esc)}<div class="card pad"><div class="row mb16">${avatar(fullName(c), 'lg')}<div style="min-width:0"><h3 class="ell">${esc(fullName(c))}</h3><div class="row wrap gap6">${badge(c.status, SC[c.status])}${c.dnc ? badge('Do not contact', 'bad') : ''}</div></div></div>
       <div class="list sm">${[['mail', c.email, c.email ? `mailto:${c.email}` : ''], ['phone', c.phone, c.phone ? tel(c.phone) : ''], ['building', c.company], ['link', c.source ? 'Source: ' + c.source : ''], ['clock', 'Added ' + fmt.date(c.created)], ['chat', c.lastContact ? 'Last contact ' + fmt.ago(c.lastContact) : 'Never contacted']].filter(x => x[1]).map(([i, t, h]) => `<div class="row" style="padding:5px 0">${ic(i, 15, 'mut')}${h ? `<a href="${h}">${esc(t)}</a>` : `<span>${esc(t)}</span>`}</div>`).join('')}</div>
       ${Object.keys(c.utm || {}).length ? `<div class="xs mut mt8">Attribution: ${Object.entries(c.utm).map(([k, v]) => `${esc(k.replace('utm_', ''))}=${esc(v)}`).join(' · ')}</div>` : ''}
       <div class="hr"></div><div class="row wrap gap6" id="tgs">${c.tags.map(t => `<span class="chip on">${esc(t)} <button class="icb" data-rt="${esc(t)}" style="width:18px;height:18px">${ic('x', 12)}</button></span>`).join('')}<button class="chip" id="at">+ tag</button></div>

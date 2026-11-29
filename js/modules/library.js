@@ -4,6 +4,7 @@ import { pageHead, esc, toast, modal, confirmBox, promptBox, fld, inp, sel, badg
 import { uid, download, copy } from '../core/util.js';
 import { makeZip } from '../core/zip.js';
 import { putBase64, siteBase } from './publish.js';
+import { ghConnected, requireGithub } from './githubwizard.js';
 
 /* Content Library: photos, videos and links, uploaded once and reused in ads, websites, emails and the VSL.
    File bytes live in IndexedDB (blobs store, keys lib:<id> and libt:<id> for the thumbnail). Only small metadata is kept in the app state.
@@ -111,7 +112,7 @@ export default function view(root, { go, query }) {
   on(root, 'click', '#b-x', () => { S.sel.clear(); draw(); });
   on(root, 'click', '#b-del', async () => { if (!(await confirmBox(`Delete ${S.sel.size} item(s) from your library? This cannot be undone.`, { yes: 'Delete' }))) return; for (const id of S.sel) { await blobs.del('lib:' + id); await blobs.del('libt:' + id); } mutate(s => { s.library = s.library.filter(a => !S.sel.has(a.id)); }); S.sel.clear(); draw(); });
   on(root, 'click', '#b-cat', () => { const m = modal({ title: 'Set category', body: `<div class="frm" id="bc">${fld('Category', sel('cat', CATS, 'other'))}</div>`, actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Apply', cls: 'pri', onClick: () => { const c = $('#bc [name=cat]', m.el).value; mutate(s => s.library.forEach(a => { if (S.sel.has(a.id)) a.cat = c; })); draw(); } }] }); });
-  on(root, 'click', '#b-host', async () => { const g = db().settings.github; if (!g.token) { toast('Connect GitHub in Settings → Integrations first.', 'err'); return; } let ok = 0, bad = 0; const b = $('#b-host', root); b.disabled = true; for (const id of S.sel) { const a = db().library.find(x => x.id === id); if (!a || a.kind === 'link' || a.url) continue; b.textContent = `Hosting… ${ok + bad + 1}/${S.sel.size}`; try { await hostAsset(id); ok++; } catch (e) { bad++; toast(e.message, 'err'); } } toast(`${ok} hosted${bad ? `, ${bad} failed` : ''}. Links go live in about a minute.`); draw(); });
+  on(root, 'click', '#b-host', async () => { const g = db().settings.github; if (!requireGithub(() => document.getElementById('b-host')?.click())) return; let ok = 0, bad = 0; const b = $('#b-host', root); b.disabled = true; for (const id of S.sel) { const a = db().library.find(x => x.id === id); if (!a || a.kind === 'link' || a.url) continue; b.textContent = `Hosting… ${ok + bad + 1}/${S.sel.size}`; try { await hostAsset(id); ok++; } catch (e) { bad++; toast(e.message, 'err'); } } toast(`${ok} hosted${bad ? `, ${bad} failed` : ''}. Links go live in about a minute.`); draw(); });
   on(root, 'click', '#zip', async () => { const list = db().library.filter(a => a.kind !== 'link'); if (!list.length) return toast('Nothing to download', 'err'); toast('Building ZIP…', 'info'); const files = []; for (const a of list) { const b = await assetBlob(a.id); if (b) files.push({ path: `${a.kind}s/${a.id.slice(-5)}-${safeName(a.file || a.name)}`, content: new Uint8Array(await b.arrayBuffer()) }); } download('content-library.zip', makeZip(files), 'application/zip'); });
   /* drag & drop + paste */
   const drop = () => $('#drop', root);
@@ -123,7 +124,7 @@ export default function view(root, { go, query }) {
   on(root, 'click', '[data-open]', async (e, t) => {
     const a = db().library.find(x => x.id === t.dataset.open); if (!a) return;
     if (a.kind === 'link') { window.open(a.url, '_blank', 'noopener'); return; }
-    const u = await objUrl('lib:' + a.id), g = db().settings.github, canHost = !!g.token && !a.url;
+    const u = await objUrl('lib:' + a.id), g = db().settings.github, canHost = ghConnected() && !a.url;
     const m = modal({ title: esc(a.name), size: 'xl', body: `<div class="lib-dt"><div class="lib-pv">${a.kind === 'video' ? `<video src="${u}" controls playsinline></video>` : `<img src="${u}" alt="${esc(a.name)}">`}</div><div class="lib-side"><div class="frm" id="ed">${fld('Name', inp('name', a.name))}${fld('Category', sel('cat', CATS, a.cat))}${fld('Tags (comma separated)', inp('tags', (a.tags || []).join(', '), 'placeholder="hero, dark, vertical"'), 'Tip: tag a logo “logo” so emails use it automatically once it is hosted.')}</div>
       <div class="xs mut mt16">${esc(a.mime)} · ${fmtSize(a.size)}${a.w ? ' · ' + a.w + '×' + a.h : ''}${a.dur ? ' · ' + fmtDur(a.dur) : ''}</div>
       <div class="up mt16 mb8">Public link</div>${a.url ? `<div class="row" style="gap:6px"><input class="inp" readonly value="${esc(a.url)}" id="pu"><button class="btn sm" id="cpu">${ic('copy', 14)}</button></div><p class="xs mut mt8">Live in about a minute after hosting. Use this in emails and ads.</p>` : `<p class="xs mut mb8">Only stored in this browser. Host it to get a link emails and ads can use.</p><button class="btn sm" id="ht" ${canHost ? '' : 'disabled'}>${ic('globe', 14)} Host on GitHub</button>${canHost ? '' : '<p class="xs mut mt8">Connect GitHub in Settings → Integrations to enable.</p>'}`}

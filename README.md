@@ -33,7 +33,8 @@ There is no backend, so some things are done differently from GoHighLevel-style 
 - **Automations** run while the app is open (and on synced leads). For 24/7 automation, use the webhook action with Zapier/Make/n8n.
 - **Facebook Ad Library** — deep links open the official library searches. The public API only returns non-political ads for the EU/UK, so API pulls are optional and region-limited.
 - **Data lives in the browser.** Use *Settings → Data & backup* regularly. Clearing site data erases it.
-- **API keys** (GitHub token, AI key) are stored locally and readable by scripts on the page. Use fine-grained tokens limited to one repo and low-limit AI keys.
+- **Secrets stay out of your pages and backups.** GitHub, AI, Meta and lead-endpoint keys live in the **Secure Vault**: encrypted in your browser with a passphrase (AES-GCM, PBKDF2), unlocked per session, never written to plain local storage, never included in backups or published pages (a scanner blocks publishing if a key slips in). Keys for Stripe, Google Places, Apollo, Hunter and AI-through-server live only inside your own PILOT Hub (Google Apps Script), never in the browser.
+- **Each business is isolated.** Contacts, pages, finances, portals, bookings and keys are stored per business (command center). Owning several businesses never mixes their data.
 - Ad copy linter and benchmarks are rules of thumb, not guarantees of approval or results. Finance/trading advertising is regulated — include real risk disclosures.
 
 ## Publishing your pages
@@ -41,9 +42,9 @@ There is no backend, so some things are done differently from GoHighLevel-style 
 
 ## Structure
 ```
-index.html  manifest.webmanifest  sw.js
+index.html  manifest.webmanifest  sw.js  hub/PILOT-Hub.gs
 css/        app.css (design system) · modules.css
-js/core/    store (IndexedDB, auth) · ui · dom · charts · ai · zip · util
+js/core/    store (IndexedDB, auth) · vault (encrypted secrets) · hub · ui · ui2 · dom · charts · ai · zip · util
 js/engine/  blocks · render · crm · metrics
 js/data/    niches · page & funnel templates · launch kit · roadmap · playbooks · demo
 js/modules/ one file per screen
@@ -67,6 +68,37 @@ Vanilla ES modules — no framework, no bundler. Edit a file, refresh.
 - **Calendar** — month, week and agenda views with a time grid.
 - **Playbooks** — a readable article view with callouts, steps and next-step buttons.
 - **Emblem avatars** — 20 premium emblems.
+
+## What's new in v2: the full business system
+| Area | Highlights |
+|---|---|
+| **Opportunity Scorecard** | Shown after onboarding, reopen anytime. Idea generator, TAM/SAM/SOM, competitors and pricing, pain points, demand, saturation, acquisition difficulty, startup cost, margins and a 0-100 score. Every number is tagged **verified / reported / estimate** so you can see the evidence |
+| **Email Campaigns** | Automatic chains: welcome now, email 1 after 1 day, email 2 after 3 days, offer after 5 days. Built-for-you presets written from your business, 16 premium layouts, one-off newsletters, open/click tracking through your Hub |
+| **Websites** | 48 blocks including hero-with-form, proof bar, case study, offer stack, calculator, timeline, team, gallery, testimonial wall and slider, video wall, service cards, local contact/map, exit offer, sticky mobile button. **Conversion Optimizer** scores every page and funnel step and fixes issues in one click, with undo |
+| **SEO** | Finds missing meta descriptions, alt text, titles, headings and structured data, suggests values, and applies them in one click (undoable) |
+| **GitHub connect** | Guided 4-step wizard: create a token from a pre-filled link, paste, verify, PILOT creates the repo, turns on Pages and tests a publish |
+| **Booking Pages** | Public booking page, real Google Calendar availability via your Hub, Meet / Zoom / Jitsi / phone / in-person, reminders, reschedule and cancel, CRM + pipeline updates |
+| **Proposals & Contracts** | Templates (proposal, quote, service agreement, SOW, NDA, retainer), optional add-ons that update the total live, versioning, expiry, e-signature with SHA-256 audit trail, deal moves to Won on signing |
+| **Client Portal** | One branded link per client: proposals, invoices, progress, files, messages, uploads, requests |
+| **Finance** | Real ledger kept separate from estimates, invoices with Stripe pay links, bills, P&L, 30/60/90-day cash forecast (labeled estimate), budgets, tax set-aside (estimate), MRR/ARR, goals, CSV import with duplicate skipping |
+| **Delivery & Projects** | Catalog, orders, workflows (agency: Contract signed to Maintenance), tasks, QA checklist, time, capacity, SLA. Created automatically when a deal is won or proposal signed |
+| **Inventory & Subscriptions** | Optional (turn on in Settings → Modules): stock, suppliers, purchase orders, COGS, plans, renewals, failed payments, churn, LTV |
+| **Prospecting** | ICP builder from one sentence, free OpenStreetMap search, optional Google Places / Apollo / Hunter through your Hub, CSV import, enrichment, duplicate detection, fit scores with reasons, outreach log, industry outreach sequences |
+| **Referrals & Affiliates** | Programs, personal links, commissions created when a referred deal is won, approvals, payouts, creator ROI |
+| **Growth Engine** | Strategy, weekly plan, content calendar, repurposing, social stats, attribution, audiences, budget, ad comparison, lead magnets, and a ranked "what to do next" list |
+| **Next best action** | Every lead shows a recommended next step and the reason (Today, Contact, Pipeline) |
+| **Mockup Studio** | Product and service mockups (phone, laptop, box, book, jar, pouch, results card, report) saved to your Library and usable in pages, funnels, ads and emails |
+
+### PILOT Hub (optional, free, yours)
+Browsers cannot run 24/7 jobs or hold secrets. Deploy `hub/PILOT-Hub.gs` as your own Google Apps Script web app (Settings → Hub shows the steps). It sends scheduled email with tracking, reads your Google Calendar, creates Meet links, records signatures, receives portal messages, creates Stripe payment links and proxies Places / Apollo / Hunter / AI keys. Without it everything still works in manual mode.
+
+### Honest limits of v2
+- PILOT is **not a payment processor or accounting system**. Payments go through Stripe (your account); QuickBooks and Xero connect by CSV.
+- **E-signatures** here are simple (typed name, drawn signature, timestamp, document fingerprint). Valid for many business agreements; for regulated or high-value contracts check with a lawyer. Contract templates are not legal advice.
+- **Google Maps** is searched through the official Places API (your key) or OpenStreetMap, never by scraping.
+- Forecasts, tax figures, TAM/SAM/SOM and LTV are **estimates** and are labeled as such.
+- Portal, booking and signing pages are static pages with long random addresses. Treat the link as private; do not put highly sensitive data in them.
+- GitHub login (OAuth) needs a server, so PILOT uses a guided token wizard instead.
 
 ## License
 Proprietary. Copyright (c) 2026 okmantz. All rights reserved. See [LICENSE](LICENSE). Unauthorized use, copying or access is not permitted.

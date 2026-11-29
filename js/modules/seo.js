@@ -5,7 +5,9 @@ import { uid, copy, download, toCSV, slug, DAY, fmt } from '../core/util.js';
 import { kitVars } from '../data/kit.js';
 import { ai, aiReady, COPY_SYS } from '../core/ai.js';
 import { addTask } from '../engine/crm.js';
-import { pageHtml, siteBase } from './publish.js';
+import { pageHtml, siteBase, exportCtx } from './publish.js';
+import * as FX from '../engine/seofix.js';
+import { coreOffer } from '../core/store.js';
 import * as S from '../engine/seo.js';
 
 /* Research → Angles & keywords → SEO studio. One place for keywords, briefs, on-page checks, schema, paid search and a content plan. */
@@ -18,6 +20,29 @@ const scoreRing = (n, size = 92) => { const c = n >= 80 ? 'var(--ok)' : n >= 55 
 const lvlIc = l => l === 'ok' ? `<span class="seo-dot ok">${ic('check', 12)}</span>` : l === 'warn' ? `<span class="seo-dot warn">!</span>` : `<span class="seo-dot bad">${ic('x', 12)}</span>`;
 const checksHtml = r => `<div class="seo-checks">${r.checks.map(c => `<div class="seo-chk ${c.lvl}">${lvlIc(c.lvl)}<div><b class="sm">${esc(c.label)}</b>${c.tip ? `<div class="xs mut">${esc(c.tip)}</div>` : ''}</div></div>`).join('')}</div>`;
 const pages = () => db().pages.filter(p => p.type !== 'thanks');
+/* ---------- one-click fixes ---------- */
+const fixCtx = p => ({ brand: db().brand, kw: seo().pagekw[p.id] || ui.op.kw || '', k: kitVars(), library: db().library, base: (() => { try { return siteBase(); } catch { return ''; } })(), offer: coreOffer(db())?.name || '', html: pageHtml(p), render: exportCtx() });
+const fixesOf = pid => { const p = db().pages.find(x => x.id === pid); if (!p) return []; try { return FX.plan(p, fixCtx(p)); } catch (e) { console.warn(e); return []; } };
+const fixCard = (f, n) => {
+  const head = `<div class="fx-h"><div><b>${esc(f.label)}</b><div class="xs mut">${esc(f.why || '')}</div></div></div>`;
+  if (f.kind === 'manual') return `<div class="fx">${head}</div><p class="sm mut" style="margin:6px 0 0">${esc(f.why)}</p></div>`;
+  if (f.kind === 'alt') return `<div class="fx" data-fx="${n}">${head}<button class="btn pri sm" data-fx-apply="${n}">Apply all</button></div><div class="fx-alts">${f.items.map((it, i) => `<div class="fx-alt">${it.src && !it.src.startsWith('data:') || it.src ? `<img src="${esc(it.src)}" alt="">` : '<span></span>'}<div style="flex:1"><input class="inp" data-alt="${n}:${i}" value="${esc(it.options[0] || '')}" placeholder="Describe this image"><div class="row wrap" style="gap:4px;margin-top:4px">${it.options.slice(1).map(o => `<button class="chip" data-alt-pick="${n}:${i}" data-v="${esc(o)}">${esc(o.length > 38 ? o.slice(0, 36) + '…' : o)}</button>`).join('')}</div></div></div>`).join('')}</div></div>`;
+  if (f.kind === 'block') return `<div class="fx" data-fx="${n}">${head}<button class="btn pri sm" data-fx-apply="${n}">Add it</button></div><p class="sm mut" style="margin:6px 0 0">${esc(f.preview.length > 220 ? f.preview.slice(0, 218) + '…' : f.preview)}</p></div>`;
+  if (f.kind === 'flag') return `<div class="fx" data-fx="${n}">${head}<button class="btn pri sm" data-fx-apply="${n}">Turn on</button></div></div>`;
+  if (!f.options.length) return `<div class="fx">${head}</div><p class="sm mut" style="margin:6px 0 0">${esc(f.hint || '')}</p></div>`;
+  return `<div class="fx" data-fx="${n}">${head}<button class="btn pri sm" data-fx-apply="${n}">Apply</button></div><div class="fx-opts">${f.options.map((o, i) => `<label class="fx-o"><input type="radio" name="fx${n}" value="${i}" ${i ? '' : 'checked'}><span>${esc(o)}${f.max ? ` <small class="mut">${o.length}/${f.max}</small>` : ''}</span></label>`).join('')}${f.kind === 'text' ? `<input class="inp" data-fx-custom="${n}" placeholder="Or write your own…" maxlength="${f.max || 200}">` : ''}</div></div>`;
+};
+function fixPanel(pid) {
+  const fx = FX.fixable(fixesOf(pid)), all = fixesOf(pid), snap = seo().undo?.[pid], man = all.filter(f => f.kind === 'manual');
+  if (!all.length) return `<div class="card pad mt16 fx-ok">${ic('check', 20)} <div><b>Nothing left to fix on this page</b><div class="xs mut">Republish to make your latest changes live.</div></div>${snap ? `<button class="btn sm ghost" data-fx-undo="${pid}">Undo last auto-fix</button>` : ''}</div>`;
+  ui.fx = all;
+  return `<div class="card pad mt16 fx-box"><div class="row jb wrap" style="gap:10px"><div><h3>Fix it for me</h3><div class="sm mut">${fx.length} issue${fx.length === 1 ? '' : 's'} PILOT can fix in one click. Pick a suggestion, or fix everything at once.</div></div><div class="row" style="gap:8px">${snap ? `<button class="btn ghost sm" data-fx-undo="${pid}">Undo</button>` : ''}${fx.length ? `<button class="btn pri" data-fx-all="${pid}">${ic('sparkles', 16)} Fix all ${fx.length}</button>` : ''}</div></div><div class="fx-list mt16">${all.map((f, n) => `<div class="fxc">${fixCard(f, n)}`).join('')}</div></div>`;
+}
+function autoFix(pid) {
+  const p = db().pages.find(x => x.id === pid); if (!p) return 0; const fx = FX.fixable(fixesOf(pid)); if (!fx.length) return 0;
+  mutate(s => { const pg = s.pages.find(x => x.id === pid); s.seo.undo = s.seo.undo || {}; s.seo.undo[pid] = FX.snapshot(pg); fx.forEach(f => FX.apply(pg, f, f.options?.[0])); });
+  return fx.length;
+}
 const origin = () => { try { const b = siteBase(); return /\/\/(\.|\/|$)/.test(b) || !b ? 'https://yourdomain.com' : b.replace(/\/+$/, ''); } catch { return 'https://yourdomain.com'; } };
 
 /* ---------- tabs ---------- */
@@ -52,7 +77,7 @@ function onpage() {
   <label class="fld"><span>H1 headline</span><input class="inp" id="op-h1" value="${esc(o.h1)}"></label>
   <label class="fld"><span>Page copy</span><textarea class="inp" id="op-body" rows="12" placeholder="Paste the text of your page or article">${esc(o.body)}</textarea></label>
   ${o.pageId ? `<div class="row" style="gap:8px"><button class="btn pri" id="op-apply">${ic('check', 14)} Save title and description to this page</button></div>` : ''}${o.kw && !o.title ? `<div class="row mt8" style="gap:8px"><button class="btn sm ghost" id="op-ideas">Suggest title and description</button></div>` : ''}</div>
-  <div class="card pad" id="op-res">${onpageResult()}</div></div>`;
+  <div class="card pad" id="op-res">${onpageResult()}</div></div>${o.pageId ? `<div id="fx-box">${fixPanel(o.pageId)}</div>` : ''}`;
 }
 function auditRows() {
   const pk = seo().pagekw;
@@ -62,8 +87,8 @@ function audit() {
   const rows = auditRows(), pk = seo().pagekw;
   if (!rows.length) return `<div class="seo-empty">${ic('shield', 28)}<b>No pages yet</b><span class="sm mut">Build a page in Websites or Funnels, then audit it here.</span></div>`;
   const avg = Math.round(rows.reduce((t, x) => t + (x.r?.a.score || 0), 0) / rows.length), issues = rows.reduce((t, x) => t + (x.r?.a.checks.filter(c => c.lvl !== 'ok').length || 0), 0);
-  return `<div class="row" style="gap:18px;align-items:center;margin-bottom:16px">${scoreRing(avg, 84)}<div><b>Site health: ${avg}/100</b><div class="xs mut">${rows.length} page${rows.length > 1 ? 's' : ''} · ${issues} thing${issues === 1 ? '' : 's'} to improve</div></div></div>
-  <div class="seo-list">${rows.map(({ p, r }) => `<div class="seo-aud"><div class="seo-aud-h"><div style="min-width:0"><b class="ell">${esc(p.name)}</b><div class="xs mut ell">/${esc(p.slug || '')}</div></div><input class="inp seo-aud-k" data-pk="${p.id}" placeholder="target keyword" value="${esc(pk[p.id] || '')}"><span class="seo-aud-s">${r ? scoreRing(r.a.score, 48) : '–'}</span><button class="btn sm" data-fix="${p.id}">Fix</button></div>${r ? `<div class="seo-aud-i">${r.a.checks.filter(c => c.lvl !== 'ok').slice(0, 3).map(c => `<span class="seo-iss ${c.lvl}">${esc(c.label)}</span>`).join('') || '<span class="seo-iss ok">All good</span>'}</div>` : ''}</div>`).join('')}</div>`;
+  return `<div class="row" style="gap:18px;align-items:center;margin-bottom:16px">${scoreRing(avg, 84)}<div><b>Site health: ${avg}/100</b><div class="xs mut">${rows.length} page${rows.length > 1 ? 's' : ''} · ${issues} thing${issues === 1 ? '' : 's'} to improve</div></div>${issues ? `<button class="btn pri" id="fx-allpages" style="margin-left:auto">${ic('sparkles', 16)} Auto-fix every page</button>` : ''}</div>
+  <div class="seo-list">${rows.map(({ p, r }) => `<div class="seo-aud"><div class="seo-aud-h"><div style="min-width:0"><b class="ell">${esc(p.name)}</b><div class="xs mut ell">/${esc(p.slug || '')}</div></div><input class="inp seo-aud-k" data-pk="${p.id}" placeholder="target keyword" value="${esc(pk[p.id] || '')}"><span class="seo-aud-s">${r ? scoreRing(r.a.score, 48) : '–'}</span><button class="btn sm pri" data-autofix="${p.id}" title="Apply the best suggestion for every issue">${ic('sparkles', 14)} Auto-fix</button><button class="btn sm" data-fix="${p.id}">Review</button></div>${r ? `<div class="seo-aud-i">${r.a.checks.filter(c => c.lvl !== 'ok').slice(0, 3).map(c => `<span class="seo-iss ${c.lvl}">${esc(c.label)}</span>`).join('') || '<span class="seo-iss ok">All good</span>'}</div>` : ''}</div>`).join('')}</div>`;
 }
 function xray() {
   const x = ui.xr, d = x.data;
@@ -151,6 +176,17 @@ export function bindSeo(root) {
   on(box, 'click', '#op-load', () => { const id = $('#op-page', box).value; if (!id) return toast('Pick a page', 'warn'); loadPage(id); draw(); });
   on(box, 'click', '#op-apply', () => { mutate(s => { const p = s.pages.find(x => x.id === op.pageId); if (p) { p.settings = p.settings || {}; p.settings.title = op.title; p.settings.desc = op.desc; } if (op.kw) s.seo.pagekw[op.pageId] = op.kw; }); toast('Saved to your page. Republish to make it live.'); });
   on(box, 'click', '#op-ideas', () => { const k = ctx().k; op.title = S.titleIdeas(op.kw, k)[0]; op.desc = S.metaIdeas(op.kw, k)[0]; draw(); });
+  /* one-click fixes */
+  const afterFix = () => { if (ui.op.pageId) loadPage(ui.op.pageId); draw(); };
+  on(box, 'click', '[data-fx-apply]', (e, t) => { const n = +t.dataset.fxApply, f = ui.fx[n], pid = ui.op.pageId; if (!f) return; let choice;
+    if (f.kind === 'alt') { f.picked = {}; f.items.forEach((it, i) => { const v = $(`[data-alt="${n}:${i}"]`, box)?.value.trim(); if (v) f.picked[i] = v; }); }
+    else if (f.kind === 'text' || f.kind === 'choice') { const c = $(`[data-fx-custom="${n}"]`, box)?.value.trim(), r = $(`input[name=fx${n}]:checked`, box); choice = c || f.options[+(r?.value || 0)]; }
+    mutate(s => { const pg = s.pages.find(x => x.id === pid); s.seo.undo = s.seo.undo || {}; s.seo.undo[pid] = FX.snapshot(pg); FX.apply(pg, f, choice); }); toast('Fixed. Republish to make it live.'); afterFix(); });
+  on(box, 'click', '[data-alt-pick]', (e, t) => { const i = $(`[data-alt="${t.dataset.altPick}"]`, box); if (i) i.value = t.dataset.v; });
+  on(box, 'click', '[data-fx-all]', (e, t) => { const n = autoFix(t.dataset.fxAll); toast(n ? `${n} fixes applied. Republish to make them live. You can undo.` : 'Nothing to fix'); afterFix(); });
+  on(box, 'click', '[data-fx-undo]', (e, t) => { const pid = t.dataset.fxUndo, snap = seo().undo?.[pid]; if (!snap) return; mutate(s => { FX.restore(s.pages.find(x => x.id === pid), snap); delete s.seo.undo[pid]; }); toast('Undone'); afterFix(); });
+  on(box, 'click', '[data-autofix]', (e, t) => { const n = autoFix(t.dataset.autofix); toast(n ? `${n} fixes applied to this page. Republish to make them live.` : 'Nothing to fix on this page'); draw(); });
+  on(box, 'click', '#fx-allpages', () => { let n = 0, pg = 0; pages().forEach(p => { const k = autoFix(p.id); if (k) { n += k; pg++; } }); toast(n ? `${n} fixes applied across ${pg} pages. Republish to make them live.` : 'Nothing to fix'); draw(); });
   /* audit */
   on(box, 'change', '[data-pk]', (e, t) => { mutate(s => { s.seo.pagekw[t.dataset.pk] = t.value.trim(); }); draw(); });
   on(box, 'click', '[data-fix]', (e, t) => { loadPage(t.dataset.fix); go('onpage'); });

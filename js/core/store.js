@@ -40,10 +40,24 @@ export const defaultState = () => ({
   creatives: [], campaigns: [], swipes: [], competitors: [], personas: [], keywords: [],
   emailCampaigns: [], emailTemplates: [], smsCampaigns: [], sequences: [], enrollments: [], callLists: [], calls: [], appointments: [], automations: [], events: [], outbox: [],
   library: [], audiences: [], seo: { keywords: [], briefs: [], plan: [] },
+  /* v2 modules — every list lives inside this business's own state, so command centers never mix data */
+  journeys: [], journeyRuns: [], mailLog: [],
+  opportunity: { idea: '', done: false, inputs: {}, competitors: [], pains: [], ideas: [], notes: '', score: null, history: [] },
+  prospecting: { icp: null, icps: [], prospects: [], lists: [], searches: [] },
+  growth: { strategy: null, plan: [], calendar: [], social: [], budget: { total: 1000, mix: {} }, magnets: [], insights: [], dismissed: {} },
+  referral: { programs: [], partners: [], referrals: [], payouts: [], influencers: [] },
+  proposals: [], docTemplates: [], portals: [], portalInbox: [], signatures: [],
+  booking: { slug: '', types: [], hours: { 1: [['09:00', '17:00']], 2: [['09:00', '17:00']], 3: [['09:00', '17:00']], 4: [['09:00', '17:00']], 5: [['09:00', '17:00']] }, off: [], tz: '', bookings: [], published: null },
+  finance: { ledger: [], invoices: [], bills: [], budgets: {}, goals: [], taxRate: 25, startCash: 0, bank: [], recon: {}, notes: '' },
+  delivery: { catalog: [], orders: [], projects: [], requests: [], time: [], team: [], workflows: [], sla: { response: 24, resolve: 72 } },
+  inventory: { suppliers: [], pos: [], moves: [] }, subs: { plans: [], subscribers: [] },
+  mockups: [], nextActions: { done: {}, snooze: {} },
   roadmap: { done: {} }, planner: null, coach: { msgs: [] },
   settings: {
     ai: { provider: 'anthropic', key: '', model: 'claude-sonnet-5-5', base: '', ollama: { base: 'http://localhost:11434', model: '' } },
-    github: { token: '', owner: '', repo: '', branch: 'main', dir: 'sites' },
+    github: { token: '', connected: false, login: '', owner: '', repo: '', branch: 'main', dir: 'sites', verified: 0, pages: false },
+    hub: { url: '', ready: false, since: 0, lastPull: 0, caps: {} },
+    modules: { inventory: false, subscriptions: false },
     emailjs: { service: '', template: '', key: '' }, webhook: '', leadEndpoint: '', leadKey: '', bookingUrl: '', disclaimer: '',
     pixels: { meta: '', ga4: '', tiktok: '' }, metaToken: '', seenLeads: [],
     comms: { mailApp: 'gmail', smsApp: 'device', callApp: 'device', myPhone: '', country: '1', bridgeUrl: '', fromName: '', signature: '' },
@@ -51,7 +65,7 @@ export const defaultState = () => ({
     business: { email: '', phone: '', website: '', address: '', hours: '' },
     domain: { name: '', www: false, host: 'github', wrote: false, checkedAt: 0, ok: null, note: '' },
   },
-  ui: { theme: 'dark', tourSeen: false, navClosed: {} },
+  ui: { theme: 'dark', tourSeen: false, navClosed: {}, navOpen: {} },
 });
 function ensure(s) {
   const d = defaultState();
@@ -61,7 +75,8 @@ function ensure(s) {
 }
 let state = null, acct = null, wsId = 'main'; const subs = new Set();
 /* Settings that belong to the person (not to one business) are shared by every command center. */
-const SHARED = ['ai', 'github', 'emailjs', 'comms', 'social', 'metaToken'];
+/* Social links and GitHub repo are per business. API keys never live here at all (see core/vault.js). */
+const SHARED = ['ai', 'emailjs', 'comms', 'metaToken'];
 const stateKey = (aid, wid) => wid === 'main' ? 'state:' + aid : 'state:' + aid + ':' + wid;
 const wsRead = aid => { try { const l = JSON.parse(localStorage.getItem('forge.ws.' + aid) || 'null'); if (Array.isArray(l) && l.length) return l; } catch { } return [{ id: 'main', name: 'My business', created: Date.now() }]; };
 const wsWrite = (aid, l) => localStorage.setItem('forge.ws.' + aid, JSON.stringify(l));
@@ -70,6 +85,8 @@ export const db = () => state;
 export const me = () => acct;
 /* The offer everything else is built around (guarantee, price, name in emails & ads). Offers made before tiers existed count as core. */
 export const coreOffer = (st = state) => (st?.offers || []).find(o => !o.tier || o.tier === 'core') || (st?.offers || [])[0];
+/* tiny cross-module hook bus (e.g. deal won → referral commission, project, invoice) so engines stay decoupled */
+export const hooks = {};
 export const subscribe = fn => (subs.add(fn), () => subs.delete(fn));
 const persist = debounce(() => { if (state && acct) { kv.set(stateKey(acct.id, wsId), state).catch(e => console.warn('save failed', e)); kv.set('shared:' + acct.id, pickShared(state)).catch(() => { }); } }, 350);
 export function save() { persist(); subs.forEach(f => { try { f(state); } catch (e) { console.error(e); } }); }
@@ -126,7 +143,9 @@ export const auth = {
     a.salt = uid('s'); a.hash = await hash(newPw, a.salt); setAccts(l);
   },
 };
-export function exportData() { return JSON.stringify({ forge: 1, pilot: 1, exported: Date.now(), account: { name: acct.name, email: acct.email }, workspace: workspaces().find(w => w.id === wsId)?.name || '', state }, null, 1); }
+/* Backups never include credentials: they are stripped here even if an old version left one in the data. */
+const stripSecrets = st => { const c = JSON.parse(JSON.stringify(st)); const S = c.settings || {}; if (S.ai) S.ai.key = ''; if (S.github) S.github.token = ''; S.metaToken = ''; S.leadKey = ''; if (S.emailjs) S.emailjs.key = S.emailjs.key; return c; };
+export function exportData() { return JSON.stringify({ forge: 1, pilot: 2, exported: Date.now(), account: { name: acct.name, email: acct.email }, workspace: workspaces().find(w => w.id === wsId)?.name || '', workspaceId: wsId, state: stripSecrets(state) }, null, 1); }
 export function importData(text) {
   const j = JSON.parse(text); if (!j.state) throw new Error('Not a PILOT backup file.');
   state = ensure(j.state); save(); flush();

@@ -1,11 +1,13 @@
 import { esc, isDark, shade } from '../core/util.js';
 import { renderBlock } from './blocks.js';
+import { CSS2, JS2 } from './blocks2.js';
+import { schema as ldSchema } from './seo.js';
 
 export const FONTS = { Inter: 'Inter:wght@400;500;600;700;800', Poppins: 'Poppins:wght@400;500;600;700;800', 'DM Sans': 'DM+Sans:wght@400;500;600;700', 'Space Grotesk': 'Space+Grotesk:wght@400;500;600;700', 'Playfair Display': 'Playfair+Display:wght@500;600;700;800', Montserrat: 'Montserrat:wght@400;500;600;700;800', Lora: 'Lora:wght@400;500;600;700', System: '' };
 const stack = f => f === 'System' || !FONTS[f] ? '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif' : `"${f}",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`;
 export const fontLink = f => FONTS[f] ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=${FONTS[f]}&display=swap" rel="stylesheet">` : '';
 
-export function pageCSS(brand, page) {
+function pageCSS0(brand, page) {
   const s = page.settings || {}, dark = s.theme === 'dark', br = brand.color || '#7c5cff', ac = brand.accent || '#22d3ee', rad = s.radius ?? 14;
   const bg = dark ? '#0a0c11' : '#ffffff', fg = dark ? '#eef1f7' : '#0f172a', mut = dark ? '#9aa5ba' : '#5b6578', alt = dark ? '#10141c' : '#f5f7fb', card = dark ? '#141925' : '#ffffff', line = dark ? '#252d3d' : '#e5e9f2';
   return `:root{--brand:${br};--accent:${ac};--bg:${bg};--fg:${fg};--mut:${mut};--alt:${alt};--card:${card};--line:${line};--r:${rad}px;--on:${isDark(br) ? '#fff' : '#0b0d12'}}
@@ -58,6 +60,7 @@ h1,h2{text-wrap:balance}p{text-wrap:pretty}.eyebrow,.up{font-weight:700}
 @media(max-width:820px){.grid.c3,.grid.c4,.grid.c2{grid-template-columns:1fr}.hero.hs,.two{grid-template-columns:1fr;gap:30px}.two.flip>div:first-child{order:0}.nv-l{display:none}.nv .bt{margin-left:auto}.pad-m{padding:52px 0}.pad-l{padding:68px 0}.guar{flex-direction:column;text-align:center}.cr{grid-template-columns:1fr 1fr}.cr>b,.cr.h>span:first-child{grid-column:1/-1;padding-bottom:0}.cd div{min-width:62px}.fcard{padding:24px}.lead{font-size:17px}}`;
 }
 
+export const pageCSS = (brand, page) => pageCSS0(brand, page) + CSS2;
 export function pixelHead(px = {}) {
   const id = v => String(v || '').replace(/[^\w-]/g, '');
   let h = '';
@@ -81,15 +84,32 @@ document.addEventListener('click',function(e){var a=e.target.closest('a');if(!a|
 $('.vsl-reveal.hid').forEach(function(el){setTimeout(function(){el.classList.remove('hid')},(+el.dataset.delay||0)*1000)});
 $('[data-cd]').forEach(function(el){var end;if(el.dataset.mode==='fixed'){end=new Date((el.dataset.end||'').replace(' ','T')).getTime()}else{var k='forge_cd_'+(C.pageId||'x');try{end=+localStorage.getItem(k);if(!end||end<Date.now()){end=Date.now()+(+el.dataset.min||60)*6e4;localStorage.setItem(k,end)}}catch(x){end=Date.now()+(+el.dataset.min||60)*6e4}}
 var b=$('b',el),t=function(){var s=Math.max(0,Math.floor((end-Date.now())/1000)||0),v=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];b.forEach(function(x,i){x.textContent=String(v[i]).padStart(2,'0')})};t();setInterval(t,1000)});
-if(C.mode==='live')post({forge:'view',pageId:C.pageId,funnelId:C.funnelId});})();`;
+if(C.mode==='live')post({forge:'view',pageId:C.pageId,funnelId:C.funnelId});})();` + JS2;
 
 export function renderBody(page, c) { return (page.blocks || []).map(b => renderBlock(b, c)).join('\n'); }
 const j = o => JSON.stringify(o).replace(/</g, '\\u003c');
 
+/* Head extras for search and sharing: canonical, social cards, robots, and structured data (on by default). */
+function headExtras(page, c) {
+  if (c.mode !== 'export') return '';
+  const s = page.settings || {}, b = c.brand, st = c.settings || {}, biz = st.business || {}, canon = s.canonical || page.published?.url || '', title = s.title || page.name; let h = '';
+  if (canon) h += `<link rel="canonical" href="${esc(canon)}"><meta property="og:url" content="${esc(canon)}">`;
+  h += `<meta property="og:type" content="website"><meta name="twitter:card" content="${s.ogImage ? 'summary_large_image' : 'summary'}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(s.desc || '')}">${s.ogImage ? `<meta name="twitter:image" content="${esc(s.ogImage)}">` : ''}`;
+  if (s.noindex) h += '<meta name="robots" content="noindex,nofollow">';
+  if (s.autoSchema !== false) {
+    try {
+      const org = JSON.parse(ldSchema(biz.address ? 'LocalBusiness' : 'Organization', { name: b.name || '', url: canon || '', logo: /^https?:/.test(b.logo || '') ? b.logo : '', email: biz.email || '', phone: biz.phone || '', address: biz.address || '', sameAs: Object.values(st.social || {}).filter(v => /^https?:/i.test(v || '')) }));
+      const faq = (page.blocks || []).filter(x => x.type === 'faq').flatMap(x => x.p.items || []).filter(x => x.q && x.a);
+      const out = [org]; if (faq.length) out.push(JSON.parse(ldSchema('FAQPage', { faqs: faq })));
+      h += out.map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('');
+    } catch { /* structured data is optional */ }
+  }
+  return h;
+}
 export function renderDoc(page, c) {
   const s = page.settings || {}, b = c.brand, title = s.title || page.name, px = c.mode === 'export' ? pixelHead(c.settings.pixels) : '';
   const cfg = { mode: c.mode, pageId: page.id, pageName: page.name, funnelId: c.funnelId || '', endpoint: c.settings.leadEndpoint || '', webhook: c.settings.webhook || '', utm: c.utm || {} };
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(s.desc || '')}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(s.desc || '')}">${s.ogImage ? `<meta property="og:image" content="${esc(s.ogImage)}">` : ''}${b.logo && b.logo.length < 60000 ? `<link rel="icon" href="${esc(b.logo)}">` : ''}${fontLink(b.font)}<style id="pcss">${pageCSS(b, page)}</style>${px}</head><body>${renderBody(page, c)}<script>window.FORGE_CFG=${j(cfg)};</script><script>${RUNTIME}</script></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(s.desc || '')}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(s.desc || '')}">${s.ogImage ? `<meta property="og:image" content="${esc(s.ogImage)}">` : ''}${headExtras(page, c)}${b.logo && b.logo.length < 60000 ? `<link rel="icon" href="${esc(b.logo)}">` : ''}${fontLink(b.font)}<style id="pcss">${pageCSS(b, page)}</style>${px}</head><body>${renderBody(page, c)}<script>window.FORGE_CFG=${j(cfg)};</script><script>${RUNTIME}</script></body></html>`;
 }
 
 /* ---- builder canvas: a shell document that the editor drives via postMessage ---- */

@@ -3,6 +3,7 @@ import { db, mutate, save } from '../core/store.js';
 import { esc, toast, modal, sortable, reorder, pickFile, confirmBox, fld, inp, sel, txa, menu } from '../core/ui.js';
 import { debounce, resizeImage, download, uid, slug } from '../core/util.js';
 import { BLOCKS, BLOCK_CATS, newBlock, renderBlock } from '../engine/blocks.js';
+import '../engine/blocks2.js';
 import { renderBody, renderDoc, pageCSS, editorDoc } from '../engine/render.js';
 import { ai, aiReady, COPY_SYS } from '../core/ai.js';
 import { exportPage, publishPage } from './publish.js';
