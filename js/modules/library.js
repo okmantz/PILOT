@@ -58,10 +58,10 @@ export async function hostAsset(id) {
 
 /* ---------- picker used by ads, builder, brand, VSL and email ---------- */
 /* Resolves { src, asset } (src = public URL if hosted, otherwise a data URL for images) or null. */
-export function pickAsset({ kind = 'image', title = 'Choose from your library' } = {}) {
+export function pickAsset({ kind = 'image', title = 'Choose from your library', tag = '' } = {}) {
   return new Promise(res => {
     let done = false, f = 'all'; const fin = v => { if (!done) { done = true; res(v); } };
-    const items = () => (db().library || []).filter(a => (kind === 'any' || a.kind === kind || (kind === 'media' && a.kind !== 'link')) && (f === 'all' || a.cat === f));
+    const items = () => (db().library || []).filter(a => (kind === 'any' || a.kind === kind || (kind === 'media' && a.kind !== 'link')) && (f === 'all' || a.cat === f) && (!tag || (a.tags || []).includes(tag)));
     const m = modal({ title, size: 'xl', onClose: () => fin(null), body: `<div class="row jb wrap mb16" style="gap:10px"><div class="seg lib-pf"><button data-pf="all" class="on">All</button>${CATS.map(c => `<button data-pf="${c[0]}">${c[1]}</button>`).join('')}</div><button class="btn sm" id="pk-up">${ic('upload', 14)} Upload new</button></div><div class="lib-grid sm" id="pk-g"></div>`, actions: [{ label: 'Cancel', cls: 'ghost' }] });
     const draw = async () => { const g = $('#pk-g', m.el), list = items(); g.innerHTML = list.length ? list.map(a => `<button class="lib-c" data-pk="${a.id}"><div class="lib-t" data-th="${a.id}">${a.kind === 'video' ? `<span class="lib-play">${ic('play', 18)}</span>` : ''}</div><div class="lib-n ell">${esc(a.name)}</div></button>`).join('') : `<p class="mut sm" style="grid-column:1/-1;padding:24px 0;text-align:center">Nothing here yet. Upload a file to your library first.</p>`; for (const a of list) { const el = $(`[data-th="${a.id}"]`, g); if (el && a.hasThumb) { const u = await objUrl('libt:' + a.id); if (u && el.isConnected) el.style.backgroundImage = `url(${u})`; } } };
     draw();

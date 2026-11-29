@@ -39,6 +39,7 @@ export function ingest(ev = {}) {
     if (!p.status || p.status !== 'signed') { p.status = 'signed'; p.signedAt = g.ts; }
     if (p.contactId) { log(p.contactId, 'deal', `Proposal "${p.title}" signed by ${g.name}`); const d = s.deals.find(x => x.id === p.dealId) || s.deals.find(x => x.contactId === p.contactId && !['won', 'lost'].includes(x.stage)); if (d) { if (p.total) d.value = p.total; moveDeal(d.id, 'won'); } }
     try { hooks.signed && hooks.signed(p); } catch (e) { console.error(e); }
+    try { p.contactId && fire('proposal_signed', { contactId: p.contactId, value: p.type }); } catch (e) { console.error(e); }
     n++;
   }
   /* client portal: messages, uploads, requests */

@@ -1,6 +1,6 @@
 import { $, on, ic } from '../core/dom.js';
 import { db, mutate } from '../core/store.js';
-import { pageHead, esc, toast, badge, help, confirmBox, pickFile } from '../core/ui.js';
+import { pageHead, esc, toast, badge, help, confirmBox, pickFile, modal } from '../core/ui.js';
 import { uid, copy, download } from '../core/util.js';
 import { parseCSV, toCSV } from '../core/util.js';
 import { kpis, tabs, formModal, day, money, guide, table, dateIn, dateOut, statusPill } from '../core/ui2.js';
@@ -8,6 +8,8 @@ import { hubCap } from '../core/hub.js';
 import { hub } from '../core/hub.js';
 import { contactById, fullName } from '../engine/crm.js';
 import * as FN from '../engine/finance.js';
+import { invoiceHtml, invoiceTotals, DESIGNS, standalone } from '../engine/docdesign.js';
+import { suggestInvoiceLines, INVOICE_NOTES, invoiceDefaults } from '../data/suggest.js';
 
 const D = 864e5;
 const IST = { draft: ['Draft', ''], sent: ['Sent', 'info'], overdue: ['Overdue', 'bad'], paid: ['Paid', 'ok'], void: ['Void', ''] };
@@ -35,7 +37,7 @@ export default function finance(root, { parts, query }) {
       const L = F().invoices.slice().sort((a, b) => b.issued - a.issued);
       return `<div class="row jb wrap mb16" style="gap:8px"><div class="sm mut">Invoices with a pay button. Mark paid by hand or pull Stripe payments in automatically.</div><div class="row" style="gap:8px">${hubCap('stripe') ? '<button class="btn" id="stsync">Sync Stripe payments</button>' : ''}<button class="btn pri" id="newinv">${ic('plus', 16)} New invoice</button></div></div>` +
         (hubCap('stripe') ? '' : help('Want a Pay now link on each invoice? Connect Stripe in your Hub (Settings → Hub). Until then you can paste any payment link (PayPal, Stripe, Wise) into the invoice yourself.')) +
-        table([{ h: 'Invoice', v: r => `<b>${esc(r.no)}</b><div class="xs mut">${(() => { const c = contactById(r.contactId); return c ? esc(fullName(c)) : ''; })()}</div>` }, { h: 'Status', v: r => statusPill(FN.invStatus(r), IST) }, { h: 'Due', v: r => day(r.due) }, { h: 'Total', r: 1, v: r => money(r.total) }, { h: '', v: r => `<div class="row" style="gap:6px;justify-content:flex-end">${r.status === 'sent' || r.status === 'draft' ? `<button class="btn sm" data-paid="${r.id}">Mark paid</button>` : ''}<button class="btn sm ghost" data-inv="${r.id}">Open</button></div>` }], L);
+        table([{ h: 'Invoice', v: r => `<b>${esc(r.no)}</b><div class="xs mut">${(() => { const c = contactById(r.contactId); return c ? esc(fullName(c)) : ''; })()}</div>` }, { h: 'Status', v: r => statusPill(FN.invStatus(r), IST) }, { h: 'Due', v: r => day(r.due) }, { h: 'Total', r: 1, v: r => money(r.total) }, { h: '', v: r => `<div class="row" style="gap:6px;justify-content:flex-end">${r.status === 'sent' || r.status === 'draft' ? `<button class="btn sm" data-paid="${r.id}">Mark paid</button>` : ''}<button class="btn sm ghost" data-iview="${r.id}">View</button><button class="btn sm ghost" data-inv="${r.id}">Edit</button></div>` }], L);
     },
     bills() {
       const L = F().bills.slice().sort((a, b) => a.due - b.due);
@@ -65,15 +67,33 @@ export default function finance(root, { parts, query }) {
     fields: [{ k: 'type', l: 'Money in or out?', t: 'select', o: [['income', 'Money in'], ['expense', 'Money out']], half: true }, { k: 'amount', l: 'Amount', t: 'number', req: true, half: true }, { k: 'desc', l: 'What was it?', req: true }, { k: 'date', l: 'Date', t: 'date', half: true }, { k: 'category', l: 'Category', t: 'select', o: [...FN.INC_CATS, ...FN.EXP_CATS.filter(x => !FN.INC_CATS.includes(x))].map(x => [x, x]), half: true }, { k: 'contactId', l: 'Contact (optional)', t: 'select', o: cOpts() }],
     onSave: d => { d.amount = Math.abs(+d.amount); mutate(s => { if (t.id) Object.assign(s.finance.ledger.find(x => x.id === t.id), d); else s.finance.ledger.unshift({ id: uid('l'), source: 'manual', ...d, date: d.date || Date.now() }); }); draw(); },
     del: t.id ? async () => { mutate(s => { s.finance.ledger = s.finance.ledger.filter(x => x.id !== t.id); }); draw(); } : null });
+  const invHtml = inv => { const c = contactById(inv.contactId) || {}, b = db().settings.business || {}, br = db().brand || {}; return invoiceHtml(inv, { brand: br, business: { name: br.name || b.name, email: b.email || br.email, phone: b.phone || br.phone, address: b.address, website: b.website || br.website }, client: { name: c.name ? fullName(c) : '', company: c.company, email: c.email } }); };
+  const invView = id => {
+    const inv = F().invoices.find(x => x.id === id); if (!inv) return; const c = contactById(inv.contactId) || {}, pg = () => standalone(invHtml(inv), 'Invoice ' + inv.no);
+    modal({ title: 'Invoice ' + esc(inv.no), size: 'xl', body: `<div class="dz-prev"><div class="dz-sheet">${invHtml(inv)}</div></div>`, actions: [
+      { label: 'Print / save PDF', onClick: () => { const w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to print', 'err'); return false; } w.document.write(pg()); w.document.close(); setTimeout(() => w.print(), 500); return false; } },
+      { label: 'Download HTML', onClick: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pg()], { type: 'text/html' })); a.download = inv.no + '.html'; a.click(); return false; } },
+      { label: 'Email it', onClick: () => { const T = invoiceTotals(inv), body = `Hi ${c.name || ''},\n\nHere is invoice ${inv.no} for ${money(T.total)}, due ${day(inv.due)}.\n${inv.payUrl ? '\nPay online: ' + inv.payUrl + '\n' : ''}\nThank you,\n${db().brand.name || ''}`; location.href = `mailto:${encodeURIComponent(c.email || '')}?subject=${encodeURIComponent('Invoice ' + inv.no)}&body=${encodeURIComponent(body)}`; return false; } },
+      { label: 'Close', cls: 'pri' }] });
+  };
   const invForm = (i = {}) => {
-    const items = i.items?.length ? i.items : [{ name: '', qty: 1, price: 0 }];
-    return formModal({ title: i.id ? 'Invoice ' + i.no : 'New invoice', size: 'lg', values: { ...i, issued: i.issued || Date.now(), due: i.due || Date.now() + 14 * D, itemsTxt: items.map(x => `${x.name} | ${x.qty} | ${x.price}`).join('\n') },
-      fields: [{ k: 'contactId', l: 'Client', t: 'select', o: cOpts(), req: true }, { k: 'issued', l: 'Issue date', t: 'date', half: true }, { k: 'due', l: 'Due date', t: 'date', half: true }, { k: 'itemsTxt', l: 'Line items (one per line: description | quantity | price)', t: 'area', rows: 4 }, { k: 'payUrl', l: 'Payment link', ph: 'Auto-created if Stripe is connected, or paste PayPal / Stripe / Wise', hint: 'Shows as a Pay now button in the client portal.' }, { k: 'notes', l: 'Notes', t: 'area', rows: 2 }, { k: 'status', l: 'Status', t: 'select', o: [['draft', 'Draft'], ['sent', 'Sent'], ['paid', 'Paid'], ['void', 'Void']], d: 'sent' }],
+    const dflt = invoiceDefaults(), sug = suggestInvoiceLines(), items = i.items?.length ? i.items : sug.slice(0, 1).map(x => ({ ...x }));
+    const NOTE_OPTS = [...new Set([i.notes, ...INVOICE_NOTES].filter(Boolean))];
+    return formModal({ title: i.id ? 'Invoice ' + i.no : 'New invoice', size: 'lg', values: { notes: dflt.notes, terms: dflt.terms, design: 'executive', discountPct: 0, taxPct: 0, ...i, issued: i.issued || Date.now(), due: i.due || Date.now() + 14 * D, itemsTxt: items.map(x => `${x.name} | ${x.qty} | ${x.price}`).join('\n') },
+      fields: [{ k: 'contactId', l: 'Client', t: 'select', o: cOpts(), req: true }, { k: 'issued', l: 'Issue date', t: 'date', half: true }, { k: 'due', l: 'Due date', t: 'date', half: true },
+        { k: 'itemsTxt', l: 'Line items (one per line: description | quantity | price)', t: 'area', rows: 4, hint: 'Suggested from your offers. Quick add: ' + sug.slice(0, 5).map(x => x.name).join(', ') + '. Edit freely.' },
+        { k: 'discountPct', l: 'Discount %', t: 'number', half: true }, { k: 'taxPct', l: 'Tax %', t: 'number', half: true },
+        { k: 'design', l: 'Invoice design', t: 'select', o: DESIGNS.map(d => [d.id, d.name + ' · ' + d.tag]), half: true }, { k: 'terms', l: 'Payment terms', t: 'select', o: ['Due on receipt', 'Net 7', 'Net 14', 'Net 15', 'Net 30'].map(x => [x, x]), half: true },
+        { k: 'payUrl', l: 'Payment link', ph: 'Auto-created if Stripe is connected, or paste PayPal / Stripe / Wise', hint: 'Shows as a Pay now button on the invoice and in the client portal.' },
+        { k: 'notes', l: 'Notes to client', t: 'select', o: NOTE_OPTS.map(x => [x, x.length > 90 ? x.slice(0, 88) + '…' : x]) }, { k: 'payInstructions', l: 'How to pay (optional)', t: 'area', rows: 2, ph: 'Bank transfer details, PayPal email, cheque payee…' },
+        { k: 'status', l: 'Status', t: 'select', o: [['draft', 'Draft'], ['sent', 'Sent'], ['paid', 'Paid'], ['void', 'Void']], d: 'sent' }],
       onSave: async d => {
         const it = String(d.itemsTxt || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).map(a => ({ name: a[0], qty: +a[1] || 1, price: +a[2] || 0 })); if (!it.length) { toast('Add at least one line', 'err'); return false; }
-        const total = it.reduce((a, x) => a + x.qty * x.price, 0); delete d.itemsTxt; let id = i.id || uid('iv'), no = i.no || FN.nextInvoiceNo();
+        d.discountPct = Math.max(0, Math.min(100, +d.discountPct || 0)); d.taxPct = Math.max(0, +d.taxPct || 0);
+        const total = invoiceTotals({ items: it, discountPct: d.discountPct, taxPct: d.taxPct }).total; delete d.itemsTxt; let id = i.id || uid('iv'), no = i.no || FN.nextInvoiceNo();
         if (!d.payUrl && hubCap('stripe') && total > 0 && d.status === 'sent') { try { const r = await hub.call('stripe.link', { amount: total, name: 'Invoice ' + no, ref: id, currency: 'usd' }); d.payUrl = r.url; } catch (x) { toast('Saved without a pay link: ' + x.message, 'err'); } }
         mutate(s => { const f = s.finance; let inv = f.invoices.find(x => x.id === id); if (!inv) { inv = { id, no, created: Date.now() }; f.invoices.push(inv); } Object.assign(inv, d, { items: it, total }); if (d.status === 'paid') { inv.status = 'sent'; FN.recordPayment(inv, { date: Date.now() }); } }); draw();
+        setTimeout(() => invView(id), 50);
       } });
   };
   const billForm = (b = {}) => formModal({ title: b.id ? 'Edit bill' : 'New bill', values: { due: Date.now() + 14 * D, ...b }, fields: [{ k: 'vendor', l: 'Vendor', req: true }, { k: 'amount', l: 'Amount', t: 'number', req: true, half: true }, { k: 'due', l: 'Due date', t: 'date', half: true }, { k: 'category', l: 'Category', t: 'select', o: FN.EXP_CATS.map(x => [x, x]) }],
@@ -82,7 +102,7 @@ export default function finance(root, { parts, query }) {
   on(root, 'click', '[data-tab]', (e, t) => { tab = t.dataset.tab; draw(); });
   on(root, 'click', '#addtx', () => txForm());
   on(root, 'click', '[data-tx]', (e, t) => txForm(F().ledger.find(x => x.id === t.dataset.tx)));
-  on(root, 'click', '#newinv', () => invForm()); on(root, 'click', '[data-inv]', (e, t) => invForm(F().invoices.find(x => x.id === t.dataset.inv)));
+  on(root, 'click', '#newinv', () => invForm()); on(root, 'click', '[data-iview]', (e, t) => invView(t.dataset.iview)); on(root, 'click', '[data-inv]', (e, t) => invForm(F().invoices.find(x => x.id === t.dataset.inv)));
   on(root, 'click', '[data-paid]', (e, t) => { mutate(s => FN.recordPayment(s.finance.invoices.find(x => x.id === t.dataset.paid))); toast('Marked paid and added to transactions'); draw(); });
   on(root, 'click', '#newbill', () => billForm()); on(root, 'click', '[data-bed]', (e, t) => billForm(F().bills.find(x => x.id === t.dataset.bed)));
   on(root, 'click', '[data-bpaid]', (e, t) => { mutate(s => { const b = s.finance.bills.find(x => x.id === t.dataset.bpaid); b.status = 'paid'; const id = uid('l'); b.ledgerId = id; s.finance.ledger.unshift({ id, date: Date.now(), type: 'expense', amount: b.amount, category: b.category || 'Other', desc: b.vendor, source: 'manual', billId: b.id }); }); draw(); });

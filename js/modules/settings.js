@@ -48,7 +48,7 @@ const aiCard = card => {
 export default function settings(root, { parts, go, query }) {
   let tab = parts[0] || 'account';
   const TABS = [{ id: 'setup', label: 'Launch setup', icon: 'rocket' }, { id: 'account', label: 'Account', icon: 'user' }, { id: 'accounts', label: 'Connected accounts', icon: 'link' }, { id: 'calling', label: 'Email, text & calls', icon: 'phone' }, { id: 'workspaces', label: 'Command centers', icon: 'layers' }, { id: 'github', label: 'GitHub', icon: 'github' }, { id: 'hub', label: 'PILOT Hub', icon: 'plug' }, { id: 'security', label: 'Key vault', icon: 'lock' }, { id: 'modules', label: 'Modules', icon: 'layers' }, { id: 'integrations', label: 'Integrations', icon: 'plug' }, { id: 'data', label: 'Data & backup', icon: 'database' }];
-  const shell = b => { root.innerHTML = pageHead('Settings', 'Your account, connections and data. Everything is stored in this browser — nothing is sent to any PILOT server.') + tabsBar(TABS, tab) + b; };
+  const shell = b => { root.innerHTML = pageHead('Settings', 'Your account, connections and data. Everything is stored in this browser — nothing is sent to any PILOT server.') + tabsBar(TABS, tab, 'wrap') + b; };
   const S = () => db().settings;
   const saveOnInput = (box, apply) => on(box, 'input', '[name]', (e, t) => { mutate(s => apply(s, t.name, t.type === 'checkbox' ? t.checked : t.value.trim())); });
   /* ---- account ---- */

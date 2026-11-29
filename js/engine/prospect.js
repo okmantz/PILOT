@@ -23,6 +23,14 @@ export const INDUSTRIES = {
   hotel: ['Hotels & stays', 'tourism=hotel', ['general manager'], 'lift direct bookings'],
   agency: ['Marketing agencies', 'office=advertising_agency', ['founder', 'owner'], 'add a profitable service line'],
   it: ['IT & software firms', 'office=it', ['founder', 'ceo', 'owner'], 'win better clients'],
+  hvac: ['HVAC & heating', 'craft=hvac', ['owner'], 'win more local jobs'],
+  painter: ['Painters', 'craft=painter', ['owner'], 'win more local jobs'],
+  florist: ['Florists', 'shop=florist', ['owner'], 'sell more everyday and event orders'],
+  jewelry: ['Jewelry stores', 'shop=jewelry', ['owner', 'buyer'], 'grow repeat customers'],
+  furniture: ['Furniture & home stores', 'shop=furniture', ['owner', 'buyer'], 'lift store traffic and online sales'],
+  physio: ['Physio & chiropractors', 'healthcare=physiotherapist', ['owner', 'practice manager'], 'book more new patients'],
+  spa: ['Spas & beauty', 'shop=beauty', ['owner'], 'fill the appointment book'],
+  coworking: ['Coworking spaces', 'office=coworking', ['owner', 'community manager'], 'fill desks and run member events'],
 };
 const STOP = new Set('the and for with that this your you our are can how from into will have more get all new best want help need make their about when what who why'.split(' '));
 export function icpFromText(txt) {

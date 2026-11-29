@@ -37,11 +37,38 @@ export default function builder(root, id, { go }) {
   /* ---------- left panel ---------- */
   const drawL = () => {
     const p = page();
-    L.innerHTML = `<div class="tabs" style="margin:0;padding:0 8px;position:sticky;top:0;background:var(--bg2);z-index:2"><button class="tab ${tab === 'add' ? 'on' : ''}" data-tab="add">Add</button><button class="tab ${tab === 'layers' ? 'on' : ''}" data-tab="layers">Layers <span class="badge">${p.blocks.length}</span></button><button class="tab ${tab === 'page' ? 'on' : ''}" data-tab="page">Page</button></div>` + (tab === 'add' ? BLOCK_CATS.map(c => `<div class="up" style="padding:14px 14px 0">${c}</div><div class="pal">${Object.entries(BLOCKS).filter(([, d]) => d.cat === c).map(([k, d]) => `<button data-add="${k}" title="${esc(d.desc)}"><span>${ic(d.icon, 20)}</span>${d.name}</button>`).join('')}</div>`).join('') :
+    L.innerHTML = `<div class="tabs" style="margin:0;padding:0 8px;position:sticky;top:0;background:var(--bg2);z-index:2"><button class="tab ${tab === 'add' ? 'on' : ''}" data-tab="add">Add</button><button class="tab ${tab === 'layers' ? 'on' : ''}" data-tab="layers">Layers <span class="badge">${p.blocks.length}</span></button><button class="tab ${tab === 'page' ? 'on' : ''}" data-tab="page">Page</button></div>` + (tab === 'add' ? `<p class="bld-hint">${ic('eye', 13)} Hover a block to preview it${'ontouchstart' in window ? ' (press and hold on your phone)' : ''}. Click to add.</p>` + BLOCK_CATS.map(c => `<div class="up" style="padding:14px 14px 0">${c}</div><div class="pal">${Object.entries(BLOCKS).filter(([, d]) => d.cat === c).map(([k, d]) => `<button data-add="${k}" title="${esc(d.desc)}"><span>${ic(d.icon, 20)}</span>${d.name}</button>`).join('')}</div>`).join('') :
       tab === 'layers' ? `<div id="lay" style="padding:8px 0">${p.blocks.map(b => `<div class="lay ${b.id === selId ? 'on' : ''}" data-id="${b.id}" data-sel="${b.id}"><span class="grip" data-grip>${ic('grip', 16)}</span><span style="color:var(--brand)">${ic(BLOCKS[b.type].icon, 16)}</span><span class="ell" style="flex:1">${BLOCKS[b.type].name}</span></div>`).join('') || '<p class="mut sm" style="padding:16px">No blocks yet — add some from the Add tab.</p>'}</div>` :
         `<div class="insp"><label class="fld"><span>Page title (browser tab / SEO)</span><input class="inp" data-ps="title" value="${esc(p.settings.title || '')}"></label><label class="fld"><span>Meta description</span><textarea class="inp" rows="3" data-ps="desc">${esc(p.settings.desc || '')}</textarea></label><label class="fld"><span>URL slug (for publishing)</span><input class="inp" data-slug value="${esc(p.slug)}"></label><label class="fld"><span>Page theme</span><select class="inp" data-ps="theme"><option value="light" ${p.settings.theme !== 'dark' ? 'selected' : ''}>Light</option><option value="dark" ${p.settings.theme === 'dark' ? 'selected' : ''}>Dark</option></select></label><label class="fld"><span>Corner radius: ${p.settings.radius ?? 14}px</span><input type="range" min="0" max="28" value="${p.settings.radius ?? 14}" data-ps="radius"></label><label class="fld"><span>Share image URL (og:image)</span><input class="inp" data-ps="ogImage" value="${esc(p.settings.ogImage || '')}"></label><button class="btn sm" id="expHtml">${ic('download', 15)} Export HTML</button><button class="btn sm" id="seeCode">${ic('code', 15)} View HTML</button></div>`);
     if (tab === 'layers') sortable($('#lay', L), { item: '.lay', handle: '[data-grip]', onSort: ids => { mutate(s => { const pg = s.pages.find(x => x.id === id); pg.blocks = reorder(pg.blocks, ids); }); commit(); } });
   };
+  /* ---------- live block previews: hover on desktop, press-and-hold on a phone ---------- */
+  const pvCache = new Map(); let pvEl = null, pvTimer = 0, pvLock = 0, pvType = '', lastTouch = 0;
+  const pvDoc = type => {
+    const p = page(), b = db().brand, key = [type, b.color, b.accent, b.font, p.settings.theme, p.settings.radius, b.name].join('|'); if (pvCache.has(key)) return pvCache.get(key);
+    const pg = { id: 'pv', name: 'Preview', slug: 'pv', settings: { ...(p.settings || {}) }, blocks: [newBlock(type)] };
+    const html = renderDoc(pg, { ...ctx(false), mode: 'preview' }).replace('</head>', '<style>html,body{overflow:hidden!important}body{pointer-events:none}</style></head>'); pvCache.set(key, html); if (pvCache.size > 80) pvCache.delete(pvCache.keys().next().value); return html;
+  };
+  const hidePv = () => { clearTimeout(pvTimer); if (pvEl) { pvEl.remove(); pvEl = null; pvType = ''; } };
+  const showPv = (btn, touch = false) => {
+    const type = btn.dataset.add, d = BLOCKS[type]; if (!d) return; if (pvType === type && pvEl) return; hidePv(); pvType = type;
+    const W = touch || innerWidth <= 900 ? Math.min(innerWidth - 24, 460) : 400, VW = 1100, sc = W / VW;
+    pvEl = html(`<div class="bld-pv ${touch ? 'touch' : ''}" role="tooltip" style="width:${W}px"><div class="bld-pv-h"><span>${ic(d.icon, 16)}</span><div><b>${esc(d.name)}</b><small>${esc(d.desc || '')}</small></div></div><div class="bld-pv-f" style="height:${Math.round(220)}px"><iframe tabindex="-1" aria-hidden="true" sandbox="allow-same-origin" style="width:${VW}px;transform:scale(${sc});height:900px" ></iframe></div><div class="bld-pv-n">${touch ? 'Release to close. Tap the block to add it.' : 'Click to add this block'}</div></div>`);
+    wrap.appendChild(pvEl); const f = pvEl.querySelector('iframe'), box = pvEl.querySelector('.bld-pv-f');
+    f.onload = () => { try { const h = Math.max(120, Math.min(1400, f.contentDocument.documentElement.scrollHeight)); f.style.height = h + 'px'; box.style.height = Math.min(440, Math.round(h * sc)) + 'px'; place(); } catch { } };
+    f.srcdoc = pvDoc(type);
+    const place = () => { if (!pvEl) return; const r = btn.getBoundingClientRect(), hh = pvEl.offsetHeight; if (touch || innerWidth <= 900) { pvEl.style.left = Math.max(12, (innerWidth - W) / 2) + 'px'; pvEl.style.top = Math.max(64, Math.min(innerHeight - hh - 80, r.top - hh - 14 < 64 ? r.bottom + 14 : r.top - hh - 14)) + 'px'; } else { const right = r.right + 14, x = right + W + 12 < innerWidth ? right : Math.max(12, r.left - W - 14); pvEl.style.left = x + 'px'; pvEl.style.top = Math.max(64, Math.min(innerHeight - hh - 12, r.top + r.height / 2 - hh / 2)) + 'px'; } };
+    place();
+  };
+  L.addEventListener('mouseover', e => { if (Date.now() - lastTouch < 900) return; const b = e.target.closest('[data-add]'); if (!b || (e.relatedTarget && b.contains(e.relatedTarget))) return; clearTimeout(pvTimer); pvTimer = setTimeout(() => showPv(b), 200); });
+  L.addEventListener('mouseout', e => { const b = e.target.closest('[data-add]'); if (!b || (e.relatedTarget && b.contains(e.relatedTarget))) return; hidePv(); });
+  L.addEventListener('focusin', e => { const b = e.target.closest('[data-add]'); if (b) showPv(b); }); L.addEventListener('focusout', hidePv);
+  L.addEventListener('scroll', hidePv, { passive: true });
+  L.addEventListener('touchstart', e => { lastTouch = Date.now(); const b = e.target.closest('[data-add]'); if (!b) return; clearTimeout(pvTimer); pvTimer = setTimeout(() => { pvLock = Date.now(); showPv(b, true); }, 380); }, { passive: true });
+  const endTouch = () => { clearTimeout(pvTimer); if (pvEl && pvEl.classList.contains('touch')) hidePv(); };
+  L.addEventListener('touchend', endTouch); L.addEventListener('touchcancel', endTouch); L.addEventListener('touchmove', () => { clearTimeout(pvTimer); }, { passive: true });
+  L.addEventListener('contextmenu', e => { if (e.target.closest('[data-add]')) e.preventDefault(); });
+
   /* ---------- right panel: inspector ---------- */
   const fieldUI = (f, val, path) => {
     const n = `data-p="${path}"`, v = val ?? '';
@@ -90,7 +117,7 @@ export default function builder(root, id, { go }) {
 
   /* delegated UI events */
   on(wrap, 'click', '[data-tab]', (e, t) => { tab = t.dataset.tab; drawL(); });
-  on(wrap, 'click', '[data-add]', (e, t) => addBlock(t.dataset.add));
+  on(wrap, 'click', '[data-add]', (e, t) => { if (Date.now() - pvLock < 900) { pvLock = 0; return; } hidePv(); addBlock(t.dataset.add); });
   on(wrap, 'click', '[data-sel]', (e, t) => { if (e.target.closest('[data-grip]')) return; select(t.dataset.sel); send({ t: 'select', id: t.dataset.sel, scroll: 1 }); });
   on(wrap, 'click', '[data-act]', (e, t) => act(t.dataset.act, selId));
   on(wrap, 'click', '[data-dev]', (e, t) => setDev(t.dataset.dev));
@@ -116,7 +143,7 @@ export default function builder(root, id, { go }) {
   $('#pub', wrap).onclick = e => menu(e.currentTarget, [{ label: 'Publish to GitHub Pages', icon: 'github', onClick: () => publishPage(page()) }, { label: 'Export HTML file', icon: 'download', onClick: () => exportPage(page()) }, { label: 'Open live preview', icon: 'eye', onClick: () => { close(); go('/p/' + id); } }]);
   const keys = e => { if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? $('#redo', wrap).click() : $('#undo', wrap).click(); } };
   document.addEventListener('keydown', keys);
-  const close = () => { window.removeEventListener('message', onMsg); document.removeEventListener('keydown', keys); wrap.remove(); document.documentElement.style.overflow = ''; save(); };
+  const close = () => { hidePv(); window.removeEventListener('message', onMsg); document.removeEventListener('keydown', keys); wrap.remove(); document.documentElement.style.overflow = ''; save(); };
   $('#back', wrap).onclick = () => { close(); go('/sites'); };
   fr.srcdoc = editorDoc(ctx()); drawL(); drawR();
   return close;

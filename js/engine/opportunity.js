@@ -78,7 +78,7 @@ export function score(o = op(), p = db().profile) {
   /* differentiation */
   const dif = clamp((i.angle ? 55 : 25) + (pr && pr.mine && pr.pos.startsWith('prem') ? 8 : 0) + (i.proof ? 15 : 0) + (i.unique ? 15 : 0), 5, 95); add('diff', 'Differentiation', dif, i.angle ? 'You wrote a clear angle.' : 'Add your angle and what only you can claim. ' + b.diff, i.angle ? 'reported' : 'estimate', 1.1);
   /* customer pain evidence */
-  const vp = pains.filter(x => x.src === 'verified' || x.url).length, pn = clamp(30 + pains.length * 7 + vp * 10, 20, 98); add('pain', 'Customer pain evidence', pn, `${pains.length} pain points logged, ${vp} backed by a real quote or link.`, vp ? 'verified' : pains.length ? 'reported' : 'estimate', 1.2);
+  const vp = pains.filter(x => x.src === 'verified' || x.url).length, hyp = pains.filter(x => x.src === 'suggested').length, pn = clamp(30 + (pains.length - hyp) * 7 + hyp * 2 + vp * 10, 20, 98); add('pain', 'Customer pain evidence', pn, `${pains.length} pain points logged (${hyp} are suggestions), ${vp} backed by a real quote or link.`, vp ? 'verified' : pains.length ? 'reported' : 'estimate', 1.2);
   /* acquisition ease */
   const acq = clamp(100 - (e.cac / Math.max(1, e.price)) * 140, 5, 98); add('acq', 'Ease of getting customers', acq, `Estimated ${money(e.cac)} to win a ${money(e.price)} customer (${e.ltvCac.toFixed(1)}× return on that spend).`, e.kinds.cac, 1.1);
   /* startup cost */

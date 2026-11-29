@@ -9,6 +9,7 @@ import { pushFiles, siteBase } from './publish.js';
 import { bookingPage } from '../engine/publicpages.js';
 import { syncConfig, syncNow } from '../engine/sync.js';
 import { contactById, fullName, addTask } from '../engine/crm.js';
+import { suggestMeetingTypes } from '../data/suggest.js';
 
 /* Booking Pages: a Calendly / Zoom-scheduling replacement. Public booking page on GitHub Pages, real Google Calendar availability
    through the user's Hub, Meet / Zoom / Jitsi / phone / in-person, reminders, reschedule and cancel, CRM + pipeline updates. */
@@ -19,6 +20,9 @@ const STARTER = [{ name: 'Intro call', mins: 15, desc: 'A quick chat to see if w
 export default function booking(root, { parts, query }) {
   let tab = query.tab || parts[0] || 'start';
   const B = () => db().booking;
+  const SUG = suggestMeetingTypes(), toType = x => ({ id: uid('mt'), name: x.name, mins: x.mins, desc: x.desc, where: x.where, link: x.link || '', buffer: x.buffer, notice: x.notice, maxDays: x.maxDays, cap: x.cap, questions: x.questions.slice() });
+  /* meeting types are pre-filled with the recommended set for this business the first time you open the page */
+  if (!B().types.length && !B().seeded) mutate(s => { s.booking.seeded = true; SUG.filter(x => x.rec).slice(0, 3).forEach(x => s.booking.types.push(toType(x))); });
   const draw = () => {
     const b = B(), live = !!b.published, up = b.bookings.filter(x => x.start > Date.now() && !/cancel/.test(x.status)).length;
     root.innerHTML = pageHead('Booking Pages', 'Let prospects book straight into your calendar. They get confirmations and reminders, and your CRM updates itself.', `<button class="btn" id="sync">${ic('refresh', 16)} Check for new bookings</button>`) +
@@ -38,8 +42,11 @@ export default function booking(root, { parts, query }) {
         <div class="card pad mt16"><h3>What happens when someone books</h3><ul class="sm mut" style="line-height:1.8;padding-left:18px"><li>They pick a real free time and get an email with the calendar invite and meeting link.</li><li>They are added to your Contacts, moved to <b>Booked</b> in your Pipeline, and a prep task is created.</li><li>Reminders go out before the call. They can reschedule or cancel from their email.</li><li>Mark the call <b>Showed</b> or <b>No-show</b> in Calendar. A no-show starts your recovery emails.</li></ul></div>`;
     },
     types() {
-      const T = B().types;
-      return `<div class="row jb wrap mb16" style="gap:8px"><div class="sm mut">What people can book with you.</div><div class="row" style="gap:8px">${T.length ? '' : '<button class="btn" id="starter">Add starter set</button>'}<button class="btn pri" id="addt">${ic('plus', 16)} New meeting type</button></div></div>` + (T.length ? `<div class="sc-grid">${T.map(t => `<div class="card pad col" style="gap:8px"><div class="row jb"><b>${esc(t.name)}</b>${badge(t.mins + ' min')}</div><div class="sm mut">${esc(t.desc || '')}</div><div class="xs mut">${esc((WHERE.find(w => w[0] === t.where) || [])[1] || '')}</div><button class="btn sm" data-et="${t.id}">${ic('edit', 14)} Edit</button></div>`).join('')}</div>` : help('Add at least one meeting type. Most people start with a 15-minute intro call and a 30-minute strategy call.'));
+      const T = B().types, have = new Set(T.map(t => t.name.toLowerCase())), more = SUG.filter(x => !have.has(x.name.toLowerCase())), rec = more.filter(x => x.rec);
+      const sug = x => `<div class="card pad mt-card col" style="gap:8px"><div class="row jb"><b>${esc(x.name)}</b>${badge(x.mins + ' min')}</div><div class="sm mut">${esc(x.desc)}</div><div class="xs mut">${esc((WHERE.find(w => w[0] === x.where) || [])[1] || '')} · ${x.questions.length} question${x.questions.length === 1 ? '' : 's'} pre-written</div><button class="btn sm" data-addp="${x.id}">${ic('plus', 14)} Add this</button></div>`;
+      return `<div class="row jb wrap mb16" style="gap:8px"><div class="sm mut">What people can book with you. Everything is pre-filled for ${esc(db().brand.name || 'your business')}. Edit any of it.</div><div class="row wrap" style="gap:8px">${rec.length ? `<button class="btn" id="addrec">${ic('check', 14)} Add recommended (${rec.length})</button>` : ''}<button class="btn pri" id="addt">${ic('plus', 16)} New meeting type</button></div></div>` +
+        (T.length ? `<div class="sc-grid">${T.map(t => `<div class="card pad col" style="gap:8px"><div class="row jb"><b>${esc(t.name)}</b>${badge(t.mins + ' min')}</div><div class="sm mut">${esc(t.desc || '')}</div><div class="xs mut">${esc((WHERE.find(w => w[0] === t.where) || [])[1] || '')}${(t.questions || []).length ? ` · ${t.questions.length} question${t.questions.length === 1 ? '' : 's'}` : ''}</div><button class="btn sm" data-et="${t.id}">${ic('edit', 14)} Edit</button></div>`).join('')}</div>` : help('Add at least one meeting type. Tap a suggestion below.')) +
+        (more.length ? `<h3 class="mt16 mb8">Suggested for your business</h3><div class="sc-grid">${more.map(sug).join('')}</div>` : '');
     },
     hours() {
       const b = B();
@@ -51,12 +58,20 @@ export default function booking(root, { parts, query }) {
       return table([{ h: 'When', v: r => `<b>${esc(day(r.start))}</b><div class="xs mut">${new Date(r.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>` }, { h: 'Who', v: r => { const c = contactById(r.contactId); return c ? `<a href="#/contacts/${c.id}" style="color:var(--brand2)">${esc(fullName(c))}</a>` : '—'; } }, { h: 'Type', v: r => esc((B().types.find(t => t.id === r.type) || {}).name || '') }, { h: 'Status', v: r => badge(r.status, /cancel/.test(r.status) ? 'bad' : 'ok') }, { h: '', v: r => `<div class="row" style="gap:6px">${r.meet ? `<a class="btn sm" href="${esc(r.meet)}" target="_blank" rel="noopener">Join</a>` : ''}<a class="btn sm ghost" href="#/calendar">Calendar</a></div>` }], L, { empty: 'No bookings yet. Share your link to get your first one.' });
     },
   };
-  const typeForm = (t = {}) => formModal({
-    title: t.id ? 'Edit meeting type' : 'New meeting type', values: t,
-    fields: [{ k: 'name', l: 'Name', req: true, ph: 'Strategy call' }, { k: 'desc', l: 'Short description', ph: 'What they will get from the call' }, { k: 'mins', l: 'Length (minutes)', t: 'number', d: 30, half: true }, { k: 'where', l: 'Where', t: 'select', o: WHERE, d: 'meet', half: true }, { k: 'link', l: 'Meeting link or address', ph: 'Paste your Zoom link, or the address for in-person', hint: 'Only needed for Zoom, other video, or in person.' }, { k: 'buffer', l: 'Buffer between meetings (min)', t: 'number', d: 10, half: true }, { k: 'notice', l: 'Minimum notice (hours)', t: 'number', d: 4, half: true }, { k: 'maxDays', l: 'Book up to (days ahead)', t: 'number', d: 60, half: true }, { k: 'cap', l: 'Max per day (0 = no limit)', t: 'number', d: 0, half: true }, { k: 'qs', l: 'Questions to ask (one per line)', t: 'area', ph: 'What would you like to cover?\nWhat is your website?' }],
-    onSave: d => { const q = (d.qs || '').split('\n').map(x => x.trim()).filter(Boolean); mutate(s => { const L = s.booking.types; if (t.id) Object.assign(L.find(x => x.id === t.id), { ...d, questions: q }); else L.push({ id: uid('mt'), ...d, questions: q }); }); draw(); },
-    del: t.id ? async () => { if (await confirmBox('Delete this meeting type?')) { mutate(s => { s.booking.types = s.booking.types.filter(x => x.id !== t.id); }); draw(); } else return false; } : null,
-  });
+  const typeForm = (t = {}) => {
+    const have = new Set(B().types.filter(x => x.id !== t.id).map(x => x.name.toLowerCase())), avail = SUG.filter(x => !have.has(x.name.toLowerCase()));
+    /* a new meeting type opens with a complete preset already filled in */
+    const pre = t.id ? t : { ...(avail[0] || SUG[0]), qs: (avail[0] || SUG[0]).questions.join('\n') };
+    const m = formModal({
+      title: t.id ? 'Edit meeting type' : 'New meeting type', values: pre,
+      extra: t.id ? '' : `<label class="fld"><span>Start from a preset</span><select class="inp" id="presetSel">${SUG.map(x => `<option value="${x.id}" ${x.id === (avail[0] || SUG[0]).id ? 'selected' : ''}>${esc(x.name)} · ${x.mins} min</option>`).join('')}<option value="">Blank</option></select><small>Choosing a preset fills in the name, description, length, location and questions.</small></label>`,
+      fields: [{ k: 'name', l: 'Name', req: true, ph: 'Strategy call' }, { k: 'desc', l: 'Short description', ph: 'What they will get from the call' }, { k: 'mins', l: 'Length (minutes)', t: 'number', d: 30, half: true }, { k: 'where', l: 'Where', t: 'select', o: WHERE, d: 'meet', half: true }, { k: 'link', l: 'Meeting link or address', ph: 'Paste your Zoom link, or the address for in-person', hint: 'Only needed for Zoom, other video, or in person.' }, { k: 'buffer', l: 'Buffer between meetings (min)', t: 'number', d: 10, half: true }, { k: 'notice', l: 'Minimum notice (hours)', t: 'number', d: 4, half: true }, { k: 'maxDays', l: 'Book up to (days ahead)', t: 'number', d: 60, half: true }, { k: 'cap', l: 'Max per day (0 = no limit)', t: 'number', d: 0, half: true }, { k: 'qs', l: 'Questions to ask (one per line)', t: 'area', rows: 4, ph: 'What would you like to cover?\nWhat is your website?' }],
+      onSave: d => { const q = (d.qs || '').split('\n').map(x => x.trim()).filter(Boolean); mutate(s => { const L = s.booking.types; if (t.id) Object.assign(L.find(x => x.id === t.id), { ...d, questions: q }); else L.push({ id: uid('mt'), ...d, questions: q }); }); draw(); },
+      del: t.id ? async () => { if (await confirmBox('Delete this meeting type?')) { mutate(s => { s.booking.types = s.booking.types.filter(x => x.id !== t.id); }); draw(); } else return false; } : null,
+    });
+    const ps = m.el.querySelector('#presetSel'); if (ps) ps.onchange = () => { const x = SUG.find(y => y.id === ps.value); if (!x) return; const set = (n, v) => { const el = m.el.querySelector(`[name="${n}"]`); if (el) el.value = v; }; set('name', x.name); set('desc', x.desc); set('mins', x.mins); set('where', x.where); set('link', x.link || ''); set('buffer', x.buffer); set('notice', x.notice); set('maxDays', x.maxDays); set('cap', x.cap); set('qs', x.questions.join('\n')); };
+    return m;
+  };
   const publish = async () => {
     if (!requireGithub(publish)) return; const b = B(); if (!b.types.length) return toast('Add a meeting type first', 'err');
     const btn = $('#pub', root); btn && (btn.disabled = true, btn.textContent = 'Publishing…');
@@ -67,7 +82,8 @@ export default function booking(root, { parts, query }) {
   };
   on(root, 'click', '[data-tab]', (e, t) => { tab = t.dataset.tab; draw(); });
   on(root, 'click', '#addt', () => typeForm()); on(root, 'click', '[data-et]', (e, t) => { const x = B().types.find(y => y.id === t.dataset.et); typeForm({ ...x, qs: (x.questions || []).join('\n') }); });
-  on(root, 'click', '#starter', () => { mutate(s => { STARTER.forEach(t => s.booking.types.push({ id: uid('mt'), buffer: 10, notice: 4, maxDays: 60, cap: 0, questions: ['What would you like to cover on the call?'], ...t })); }); draw(); });
+  on(root, 'click', '#addrec', () => { const have = new Set(B().types.map(t => t.name.toLowerCase())); mutate(s => { SUG.filter(x => x.rec && !have.has(x.name.toLowerCase())).forEach(x => s.booking.types.push(toType(x))); }); draw(); });
+  on(root, 'click', '[data-addp]', (e, t) => { const x = SUG.find(y => y.id === t.dataset.addp); if (x) { mutate(s => { s.booking.types.push(toType(x)); }); draw(); } });
   on(root, 'click', '#pub', publish);
   on(root, 'click', '#cp', () => copy($('#lnk', root).value).then(() => toast('Link copied')));
   on(root, 'click', '#setl', () => { mutate(s => { s.settings.bookingUrl = B().published.url; }); toast('Default booking link updated'); });

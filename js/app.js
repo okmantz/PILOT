@@ -5,6 +5,8 @@ import { avatarHtml, avatarEditor } from './core/avatars.js';
 import { fmt } from './core/util.js';
 import { progress } from './data/roadmap.js';
 import { dueSteps } from './engine/crm.js';
+import { installPolish } from './core/polish.js';
+import { startAutorun } from './engine/autorun.js';
 
 /* route table: [pattern, module file, nav id] */
 const R = [
@@ -36,6 +38,7 @@ const $root = $('#root');
 let cleanup = null, shellMounted = false, current = '';
 
 async function boot() {
+  installPolish();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
   window.addEventListener('hashchange', route);
   window.addEventListener('message', onMsg);
@@ -49,7 +52,7 @@ async function showAuth() {
   const m = await import('./modules/auth.js'); m.default($root, { onDone: () => { startApp(true); } });
 }
 function startApp(fresh) {
-  document.documentElement.dataset.theme = db().ui.theme;
+  document.documentElement.dataset.theme = db().ui.theme; try { startAutorun(); } catch (e) { console.error(e); }
   mountShell();
   if (fresh && !db().profile.onboarded) { import('./modules/onboarding.js').then(m => m.default({ go })); return; }
   if (!location.hash || location.hash === '#/' || location.hash.startsWith('#/auth')) location.hash = '#/dashboard'; else route();

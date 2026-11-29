@@ -3,7 +3,7 @@ import { db } from '../core/store.js';
 import { esc, toast, modal, fld, inp, txa, pickFile } from '../core/ui.js';
 import { download, resizeImage } from '../core/util.js';
 import { makeZip } from '../core/zip.js';
-import { SIZES, LAYOUTS, THEMES, defaults, renderAd, scoreAd, variants, toBlob } from '../engine/adimage.js';
+import { SIZES, LAYOUTS, THEMES, STYLES, TREATS, defaults, renderAd, scoreAd, variants, toBlob } from '../engine/adimage.js';
 import { kitVars, hooks } from '../data/kit.js';
 import { pickAsset, addFiles } from './library.js';
 
@@ -42,10 +42,10 @@ export function openAdStudio(c = {}, onUse = null) {
     on(vm.el, 'click', '[data-vi]', (e, t) => { Object.assign(D, { layout: vs[+t.dataset.vi].layout, theme: vs[+t.dataset.vi].theme }); vm.close(); panel(); redraw(); });
   };
   /* ---- left panel ---- */
-  const thumbs = async () => { const box = $('#as-lt', m.el); if (!box) return; const my = (thumbs.t = (thumbs.t || 0) + 1); for (const l of LAYOUTS) { if (my !== thumbs.t) return; const el = $(`[data-lay="${l.id}"] canvas`, box); if (el) await renderAd({ ...D, layout: l.id, size: 'square', guides: false }, brand, { canvas: el, scale: .22 }); } };
+  const thumbs = async () => { const box = $('#as-lt', m.el); if (!box) return; const my = (thumbs.t = (thumbs.t || 0) + 1); for (const q of STYLES) { if (my !== thumbs.t) return; const el = $(`[data-qs="${q.id}"] canvas`, box.parentNode); if (el) await renderAd({ ...D, layout: q.layout, theme: q.theme, treat: q.treat, badge: q.layout === 'price' ? (D.badge || '$97') : D.badge, size: 'square', guides: false }, brand, { canvas: el, scale: .22 }); } for (const l of LAYOUTS) { if (my !== thumbs.t) return; const el = $(`[data-lay="${l.id}"] canvas`, box); if (el) await renderAd({ ...D, layout: l.id, size: 'square', guides: false }, brand, { canvas: el, scale: .22 }); } };
   const panel = () => {
     $$('.as-tabs [data-tab]', m.el).forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); const p = $('#as-p', m.el);
-    if (tab === 'layout') { p.innerHTML = `<div class="as-lg" id="as-lt">${LAYOUTS.map(l => `<button class="as-lay ${D.layout === l.id ? 'on' : ''}" data-lay="${l.id}" title="${esc(l.tip)}"><canvas></canvas><b>${l.name}</b><span>${l.best}</span></button>`).join('')}</div>`; thumbs(); }
+    if (tab === 'layout') { p.innerHTML = `<div class="up mb8">Quick styles <span class="xs mut">· one click, clean and ready to run</span></div><div class="as-lg as-qs">${STYLES.map(q => `<button class="as-lay" data-qs="${q.id}"><canvas></canvas><b>${q.name}</b></button>`).join('')}</div><div class="up mt16 mb8">All layouts</div><div class="as-lg" id="as-lt">${LAYOUTS.map(l => `<button class="as-lay ${D.layout === l.id ? 'on' : ''}" data-lay="${l.id}" title="${esc(l.tip)}"><canvas></canvas><b>${l.name}</b><span>${l.best}</span></button>`).join('')}</div>`; thumbs(); }
     else if (tab === 'text') {
       const lay = D.layout, needBadge = ['offer', 'stat'].includes(lay), needPts = ['list', 'ba'].includes(lay);
       p.innerHTML = `<div class="frm" id="as-f">${fld('Headline', txa('headline', D.headline, 3), 'Put *asterisks* around the words to highlight. Keep it under 9 words.')}${fld(lay === 'proof' ? 'Name and title' : 'Supporting line (optional)', inp('sub', D.sub, lay === 'proof' ? 'placeholder="Jordan P., verified customer"' : ''))}${fld('Button text', inp('cta', D.cta))}${fld(lay === 'stat' ? 'Big number' : lay === 'offer' ? 'Badge text' : lay === 'luxe' ? 'Small label above' : 'Label chip (optional)', inp('badge', D.badge, lay === 'stat' ? 'placeholder="3x"' : lay === 'offer' ? 'placeholder="50% OFF"' : 'placeholder="Free guide"'))}${needPts ? fld(lay === 'ba' ? 'Before (line 1) and After (line 2)' : 'Bullet points (one per line)', txa('points', D.points.join('\n'), 4)) : ''}</div>
@@ -55,8 +55,8 @@ export function openAdStudio(c = {}, onUse = null) {
       <div class="col mt16" style="gap:10px"><label class="row sm" style="gap:10px"><input type="checkbox" name="showLogo" ${D.showLogo ? 'checked' : ''}> Show my logo / business name</label>${D.size === 'story' ? `<label class="row sm" style="gap:10px"><input type="checkbox" name="guides" ${D.guides ? 'checked' : ''}> Show Story safe-zone guides (not exported)</label>` : ''}</div>
       <p class="xs mut mt16">Colors and font come from your Brand Kit. Change them there and every ad updates.</p>`;
     } else {
-      p.innerHTML = `<div class="as-ph">${D.img ? `<img src="${D.img}" alt="">` : `<div class="as-ph0">${ic('image', 26)}<span>No photo yet</span></div>`}</div><div class="row wrap mt16" style="gap:8px"><button class="btn sm" id="ph-lib">${ic('image', 14)} From library</button><button class="btn sm" id="ph-up">${ic('upload', 14)} Upload</button>${D.img ? `<button class="btn sm ghost" id="ph-rm">Remove</button>` : ''}</div>
-      ${D.img ? `<div class="frm mt16" id="as-ph"><label class="fld"><span>Focus left to right</span><input type="range" min="0" max="1" step=".01" value="${D.fx}" name="fx"></label><label class="fld"><span>Focus top to bottom</span><input type="range" min="0" max="1" step=".01" value="${D.fy}" name="fy"></label><label class="fld"><span>Darken for readability</span><input type="range" min="0" max="1" step=".01" value="${D.overlay}" name="overlay"></label></div>` : ''}
+      p.innerHTML = `<div class="as-ph">${D.img ? `<img src="${D.img}" alt="">` : `<div class="as-ph0">${ic('image', 26)}<span>No photo yet</span></div>`}</div><div class="row wrap mt16" style="gap:8px"><button class="btn sm pri" id="ph-mk">${ic('package', 14)} From my mockups</button><button class="btn sm" id="ph-lib">${ic('image', 14)} From library</button><button class="btn sm" id="ph-up">${ic('upload', 14)} Upload</button>${D.img ? `<button class="btn sm ghost" id="ph-rm">Remove</button>` : ''}</div>
+      ${D.img ? `<div class="frm mt16" id="as-tr"><label class="fld"><span>How the picture is shown</span><select class="inp" name="treat">${TREATS.map(([k2, l2]) => `<option value="${k2}" ${D.treat === k2 ? 'selected' : ''}>${l2}</option>`).join('')}</select></label></div>` : ''}${D.img ? `<div class="frm mt16" id="as-ph"><label class="fld"><span>Focus left to right</span><input type="range" min="0" max="1" step=".01" value="${D.fx}" name="fx"></label><label class="fld"><span>Focus top to bottom</span><input type="range" min="0" max="1" step=".01" value="${D.fy}" name="fy"></label><label class="fld"><span>Darken for readability</span><input type="range" min="0" max="1" step=".01" value="${D.overlay}" name="overlay"></label></div>` : ''}
       <p class="xs mut mt16">Best results: a clear, well-lit photo of a real person or your actual work, with space around the subject. Stock-looking photos lower trust.</p>`;
     }
   };
@@ -71,6 +71,9 @@ export function openAdStudio(c = {}, onUse = null) {
   on(m.el, 'input', '#as-ph [name]', (e, t) => { D[t.name] = +t.value; redraw(); });
   on(m.el, 'change', '#as-2x', (e, t) => { hi2x = t.checked; draw(); });
   on(m.el, 'click', '#ph-up', async () => { const f = await pickFile('image/*'); if (f) { D.img = await resizeImage(f, 1800, .9); panel(); redraw(); } });
+  on(m.el, 'click', '[data-qs]', (e, t) => { const q = STYLES.find(x => x.id === t.dataset.qs); Object.assign(D, { layout: q.layout, theme: q.theme, treat: q.treat }); if (q.layout === 'price' && !D.badge) D.badge = '$97'; if (!['price', 'offer', 'stat'].includes(q.layout) && /^[$\d]/.test(D.badge || '') && D.badge.length < 6) D.badge = ''; panel(); redraw(); });
+  on(m.el, 'change', '#as-tr [name=treat]', (e, t) => { D.treat = t.value; redraw(); });
+  on(m.el, 'click', '#ph-mk', async () => { const r = await pickAsset({ kind: 'image', title: 'Choose a mockup', tag: 'mockup' }); if (r) { D.img = r.src; if (['bold', 'photo', 'split', 'native'].includes(D.layout)) { D.layout = 'product'; D.treat = 'float'; } panel(); redraw(); } });
   on(m.el, 'click', '#ph-lib', async () => { const r = await pickAsset({ kind: 'image', title: 'Choose a photo' }); if (r) { D.img = r.src; panel(); redraw(); } });
   on(m.el, 'click', '#ph-rm', () => { D.img = ''; panel(); redraw(); });
   return m;

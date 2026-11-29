@@ -62,7 +62,7 @@ export const pageHead = (title, sub = '', acts = '') => `<div class="pg-h"><div>
 export const empty = (icon, title, text, btn = '') => `<div class="empty"><div class="eic">${ic(icon, 26)}</div><h3>${title}</h3><p>${text}</p>${btn}</div>`;
 export const badge = (t, c = '') => `<span class="badge ${c}">${t}</span>`;
 export const avatar = (name, cls = '') => `<span class="avatar ${cls}">${esc(initials(name))}</span>`;
-export const tabsBar = (tabs, cur) => `<div class="tabs">${tabs.map(t => `<button class="tab ${t.id === cur ? 'on' : ''}" data-tab="${t.id}">${t.icon ? ic(t.icon, 16) : ''}${t.label}</button>`).join('')}</div>`;
+export const tabsBar = (tabs, cur, cls = '') => `<div class="tabs ${cls}" role="tablist">${tabs.map(t => `<button class="tab ${t.id === cur ? 'on' : ''}" data-tab="${t.id}" role="tab" aria-selected="${t.id === cur}">${t.icon ? ic(t.icon, 16) : ''}${t.label}</button>`).join('')}</div>`;
 export const progress = p => `<div class="prog"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></div>`;
 export const help = (t, type = '') => `<div class="callout ${type}"><span>${ic(type === 'warn' ? 'alert' : type === 'ok' ? 'check' : 'info', 18)}</span><div class="sm">${t}</div></div>`;
 

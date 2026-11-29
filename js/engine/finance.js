@@ -1,4 +1,4 @@
-import { db } from '../core/store.js';
+import { db, hooks } from '../core/store.js';
 const D = 864e5, mStart = (t = Date.now()) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
 export const F = () => db().finance;
 export const inRange = (a, b) => F().ledger.filter(x => x.date >= a && x.date < b);
@@ -42,6 +42,7 @@ export const nextInvoiceNo = () => { const n = F().invoices.map(i => parseInt(St
 export function recordPayment(inv, { date = Date.now(), source = 'manual', fee = 0, ref = '' } = {}) {
   const f = F(); if (inv.status === 'paid') return; inv.status = 'paid'; inv.paidAt = date;
   f.ledger.unshift({ id: 'l' + date + Math.random().toString(36).slice(2, 6), date, type: 'income', amount: inv.total, category: 'Sales', desc: 'Invoice ' + inv.no, contactId: inv.contactId, source, ref: ref || inv.id, invoiceId: inv.id });
+  try { hooks.fire && inv.contactId && hooks.fire('invoice_paid', { contactId: inv.contactId, value: inv.id }); } catch { }
   if (fee) f.ledger.unshift({ id: 'l' + date + 'f' + Math.random().toString(36).slice(2, 4), date, type: 'expense', amount: fee, category: 'Payment fees', desc: 'Fee on ' + inv.no, source, ref });
 }
 export const EXP_CATS = ['Software', 'Advertising', 'Contractors', 'Payment fees', 'Office', 'Travel', 'Meals', 'Education', 'Taxes', 'Inventory / COGS', 'Other'];

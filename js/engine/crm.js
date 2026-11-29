@@ -67,24 +67,36 @@ export function completeStep(enrId, skip = false) {
 
 /* ---------- automations ---------- */
 let depth = 0;
+/* Run one automation's actions for one contact. Shared by event triggers (fire) and the time-based scheduler (autorun.js). */
+export function runAutomation(a, c, type, p = {}) {
+  for (const ac of a.actions) {
+    if (ac.type === 'add_tag' && ac.tag && !c.tags.includes(ac.tag)) { c.tags.push(ac.tag); log(c.id, 'tag', 'Tag added: ' + ac.tag); fire('tag_added', { contactId: c.id, value: ac.tag }); }
+    else if (ac.type === 'remove_tag' && ac.tag) { c.tags = c.tags.filter(t => t !== ac.tag); log(c.id, 'tag', 'Tag removed: ' + ac.tag); }
+    else if (ac.type === 'create_task') addTask({ title: ac.title || 'Follow up', due: Date.now() + (+ac.mins || 0) * 6e4, contactId: c.id, type: 'call' });
+    else if (ac.type === 'notify') addTask({ title: '🔔 ' + (ac.title || 'Needs your attention') + ' · ' + (c.name || c.email || ''), due: Date.now(), contactId: c.id, type: 'todo' });
+    else if (ac.type === 'add_note') log(c.id, 'note', ac.title || 'Automation note');
+    else if (ac.type === 'score_add') c.score = Math.max(0, (+c.score || 0) + (+ac.points || 10));
+    else if (ac.type === 'create_deal' && !db().deals.some(d => d.contactId === c.id && !['won', 'lost'].includes(d.stage))) createDeal(c.id, { stage: ac.stage || 'new' });
+    else if (ac.type === 'move_stage') { const d = db().deals.find(d => d.contactId === c.id && !['won', 'lost'].includes(d.stage)); if (d) moveDeal(d.id, ac.stage); }
+    else if (ac.type === 'enroll' && ac.seqId) enroll(c.id, ac.seqId);
+    else if (ac.type === 'set_status') c.status = ac.status;
+    else if (ac.type === 'create_invoice') {
+      import('./finance.js').then(FN => { const f = db().finance, amt = +ac.amount || 0; if (!f || !amt) return; const id = uid('iv'); f.invoices.push({ id, no: FN.nextInvoiceNo(), created: Date.now(), contactId: c.id, issued: Date.now(), due: Date.now() + 14 * DAY, items: [{ name: ac.title || 'Services', qty: 1, price: amt }], total: amt, status: 'draft', design: 'executive', notes: 'Thank you for your business.', terms: 'Net 14' }); log(c.id, 'deal', 'Draft invoice created by automation'); save(); }).catch(() => { });
+    }
+    else if (ac.type === 'webhook') sendWebhook(type, { contact: c, trigger: type, ...p });
+  }
+}
 export function fire(type, p) {
   if (depth > 4) return; depth++;
   try { try { hooks.journey && hooks.journey(type, p); } catch (e) { console.error(e); }
     for (const a of db().automations) {
       if (!a.on || a.trigger.type !== type) continue; const v = a.trigger.value; if (v && String(v) !== String(p.value ?? '')) continue;
       const c = contactById(p.contactId); if (!c) continue;
-      for (const ac of a.actions) {
-        if (ac.type === 'add_tag' && ac.tag && !c.tags.includes(ac.tag)) { c.tags.push(ac.tag); log(c.id, 'tag', 'Tag added: ' + ac.tag); fire('tag_added', { contactId: c.id, value: ac.tag }); }
-        else if (ac.type === 'create_task') addTask({ title: ac.title || 'Follow up', due: Date.now() + (+ac.mins || 0) * 6e4, contactId: c.id, type: 'call' });
-        else if (ac.type === 'create_deal' && !db().deals.some(d => d.contactId === c.id && !['won', 'lost'].includes(d.stage))) createDeal(c.id, { stage: ac.stage || 'new' });
-        else if (ac.type === 'move_stage') { const d = db().deals.find(d => d.contactId === c.id && !['won', 'lost'].includes(d.stage)); if (d) moveDeal(d.id, ac.stage); }
-        else if (ac.type === 'enroll' && ac.seqId) enroll(c.id, ac.seqId);
-        else if (ac.type === 'set_status') c.status = ac.status;
-        else if (ac.type === 'webhook') sendWebhook(type, { contact: c, trigger: type });
-      }
+      runAutomation(a, c, type, p);
     }
   } finally { depth--; } save();
 }
+hooks.fire = fire;
 export function sendWebhook(event, payload) {
   const u = db().settings.webhook; if (!u) return; try { fetch(u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ event, at: new Date().toISOString(), ...payload }) }).catch(() => { }); } catch { }
 }

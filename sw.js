@@ -1,10 +1,11 @@
 /* PILOT service worker — offline-first app shell. Cache name changes with every build. */
-const CACHE = 'pilot-e654cda243';
+const CACHE = 'pilot-abb2670e46';
 const FILES = [
  "./",
  "css/app.css",
  "css/modules.css",
  "css/pilot2.css",
+ "css/pilot3.css",
  "css/premium.css",
  "icons/apple-touch-icon.png",
  "icons/avatars/emblem-01.webp",
@@ -52,6 +53,7 @@ const FILES = [
  "js/data/kb.js",
  "js/data/kb2.js",
  "js/data/kit.js",
+ "js/data/suggest.js",
  "js/data/niches.js",
  "js/data/pagetpl.js",
  "js/data/roadmap.js",
@@ -71,6 +73,9 @@ const FILES = [
  "js/engine/growth.js",
  "js/engine/metrics.js",
  "js/engine/mockups.js",
+ "js/engine/docdesign.js",
+ "js/engine/autorun.js",
+ "js/core/polish.js",
  "js/engine/nextaction.js",
  "js/engine/opportunity.js",
  "js/engine/proposal.js",
